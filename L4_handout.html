@@ -1,0 +1,373 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>AQM L4: handout</title>
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@13.0.2/dist/markdown-it.min.js"></script>
+<script>window.MathJax={loader:{load:['[tex]/physics']},tex:{packages:{'[+]':['physics']},inlineMath:[['$','$']],displayMath:[['$$','$$']],macros:{"Pf": "\\operatorname{Pf}", "Lim": "\\operatorname{Lim}", "one": "\\mathbb{1}", "der": ["\\frac{\\partial #1}{\\partial #2}", 2], "deri": ["\\left.\\frac{\\partial #1}{\\partial #2}\\right|_{#3}", 3], "mtwo": ["\\left(\\begin{smallmatrix} #1 & #2 \\\\ #3 & #4 \\end{smallmatrix}\\right)", 4], "vtwo": ["\\left(\\begin{smallmatrix} #1 \\\\ #2 \\end{smallmatrix}\\right)", 2], "vthree": ["\\left(\\begin{smallmatrix} #1 \\\\ #2 \\\\ #3 \\end{smallmatrix}\\right)", 3], "Mtwo": ["\\left(\\begin{matrix} #1 & #2 \\\\ #3 & #4 \\end{matrix}\\right)", 4], "Vtwo": ["\\left(\\begin{matrix} #1 \\\\ #2 \\end{matrix}\\right)", 2], "Vthree": ["\\left(\\begin{matrix} #1 \\\\ #2 \\\\ #3 \\end{matrix}\\right)", 3], "nnn": "\\mathsf{n}", "ii": "\\mathsf{i}", "mm": "\\mathsf{m}", "Id": ["\\mathbb{1}_{#1\\times #1}", 1], "Idtwo": "\\mathbb{1}_{2\\times 2}", "Idmap": "\\mathrm{Id}", "CA": "\\mathcal{A}", "CB": "\\mathcal{B}", "CD": "\\mathcal{D}", "CE": "\\mathcal{E}", "CF": "\\mathcal{F}", "CG": "\\mathcal{G}", "CH": "\\mathcal{H}", "CI": "\\mathcal{I}", "CJ": "\\mathcal{J}", "CK": "\\mathcal{K}", "CL": "\\mathcal{L}", "CM": "\\mathcal{M}", "CN": "\\mathcal{N}", "CO": "\\mathcal{O}", "CP": "\\mathcal{P}", "CQ": "\\mathcal{Q}", "CR": "\\mathcal{R}", "CS": "\\mathcal{S}", "CT": "\\mathcal{T}", "CU": "\\mathcal{U}", "CV": "\\mathcal{V}", "CW": "\\mathcal{W}", "CY": "\\mathcal{Y}", "CZ": "\\mathcal{Z}", "Cent": "\\mathord{\\mathcal{Z}\\mkern-10.5mu\\rule[0.3em]{0.45em}{0.05em}\\mkern2.5mu}", "CC": "\\mathbb{C}", "mathds": "\\mathbb", "FF": "\\mathbb{F}", "RR": "\\mathbb{R}", "QQ": "\\mathbb{Q}", "ZZ": "\\mathbb{Z}", "NN": "\\mathbb{N}", "Ch": "\\mathfrak{C}", "smith": "s", "csmith": "\\bar s", "GL": "\\mathsf{GL}", "Gl": "\\mathsf{GL}", "SL": "\\mathsf{SL}", "Sl": "\\mathsf{SL}", "SO": "\\mathsf{SO}", "SU": "\\mathsf{SU}", "PSU": "\\mathsf{PSU}", "U": "\\mathsf{U}", "Sp": "\\mathsf{Sp}", "USp": "\\mathsf{USp}", "Spin": "\\mathsf{Spin}", "groupO": "\\mathsf{O}", "groupG": "\\mathsf{G}", "algg": "\\mathfrak{g}", "ag": "\\mathfrak{g}", "gl": "\\mathfrak{gl}", "sl": "\\mathfrak{sl}", "su": "\\mathfrak{su}", "au": "\\mathfrak{u}", "psu": "\\mathfrak{psu}", "so": "\\mathfrak{so}", "ao": "\\mathfrak{o}", "sp": "\\mathfrak{sp}", "e": "\\epsilon", "bm": "\\boldsymbol", "vev": ["\\expval{#1}", 1], "omicron": "o", "spup": "\\uparrow", "spdown": "\\downarrow", "D": "\\mathrm{D}", "sh": "\\D", "Par": "\\mathsf{P}", "Tran": "\\mathsf{T}", "Ant": "\\mathsf{S}", "Resc": "\\mathsf{R}", "encircled": ["\\enclose{circle}{#1}", 1]},tags:'ams'},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script>// LaTeX's subequations for MathJax: no MathJax release has it (checked up to
+// 4.1.3), so this small TeX package adds it. Loaded as a classic script after
+// the page's MathJax config and before MathJax itself; webexport.py inlines the
+// same file into exported HTML, so the app and the exports number alike.
+//
+//   \begin{subequations}\begin{align} a\\ b \end{align}\end{subequations}
+//
+// takes one equation number N and tags the rows (Na), (Nb), …; a \label on a
+// row refers to its own tag; the next equation after the block is N+1.
+//
+// A pre-filter turns \begin/\end{subequations} into two commands that run in
+// order while the formula is parsed: the first steps the counter once and
+// makes the tags format as N plus a letter, the second puts the counter back
+// to N. Pre-filters run for every formula, also for Editor 3's direct
+// tex2chtml / tex2mml calls, so its own numbering pass (e3/math.js) agrees.
+(function () {
+  const MJ = window.MathJax = window.MathJax || {};
+  MJ.startup = MJ.startup || {};
+  const previousReady = MJ.startup.ready;
+
+  const letters = (n) => {
+    let s = '';
+    for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(97 + (k - 1) % 26) + s;
+    return s;
+  };
+
+  function end(tags) {
+    const sub = tags.qbSubeq;
+    if (!sub) return;
+    tags.counter = sub.parent;
+    delete tags.formatNumber; // back to the prototype's
+    tags.qbSubeq = null;
+  }
+
+  function define() {
+    const { Configuration } = MathJax._.input.tex.Configuration;
+    const { CommandMap } = MathJax._.input.tex.SymbolMap;
+    new CommandMap('qb-subequations', {
+      qbSubeqBegin: 'SubeqBegin',
+      qbSubeqEnd: 'SubeqEnd',
+    }, {
+      SubeqBegin(parser) {
+        const tags = parser.tags;
+        if (tags.qbSubeq) return; // nested: LaTeX forbids it; ignore
+        tags.counter++;
+        const sub = tags.qbSubeq = { parent: tags.counter, base: tags.counter };
+        const format = Object.getPrototypeOf(tags).formatNumber;
+        tags.formatNumber = function (n) {
+          return format.call(this, sub.parent) + letters(n - sub.base);
+        };
+      },
+      SubeqEnd(parser) { end(parser.tags); },
+    });
+    const rewrite = ({ math, data }) => {
+      end(data.tags); // a formula that failed mid-block must not leak its state
+      if (math.math.indexOf('subequations') < 0) return;
+      math.math = math.math
+        .replace(/\\begin\s*\{subequations\}/g, '\\qbSubeqBegin ')
+        .replace(/\\end\s*\{subequations\}/g, '\\qbSubeqEnd ');
+    };
+    Configuration.create('qbsubequations', {
+      handler: { macro: ['qb-subequations'] },
+      preprocessors: [[rewrite, 1]],
+    });
+    const tex = MathJax.config.tex = MathJax.config.tex || {};
+    if (Array.isArray(tex.packages)) tex.packages.push('qbsubequations');
+    else if (tex.packages && Array.isArray(tex.packages['[+]'])) tex.packages['[+]'].push('qbsubequations');
+    else if (tex.packages) tex.packages['[+]'] = ['qbsubequations'];
+    else tex.packages = { '[+]': ['qbsubequations'] };
+  }
+
+  MJ.startup.ready = function () {
+    try { define(); } catch (e) { console.error('subequations for MathJax:', e); }
+    if (previousReady) previousReady();
+    else MathJax.startup.defaultReady();
+  };
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" id="MathJax-script"></script>
+<style>/* The reading look, shared by Editor 3 and the HTML exports (docs/web-app/theme.md).
+   Only variables live here: change the look by changing a value, or pick a preset in
+   presets/ (it overrides some of these) through settings.json or Editor 3's Show menu. */
+:root {
+  --read-font: "Iowan Old Style", "Palatino Linotype", Georgia, serif;  /* prose; math follows its x-height */
+  --read-size: 16px;
+  --read-leading: 1.6;
+  --read-fg: #22262b;
+  --read-hyphens: manual;           /* auto: hyphenate (lang="en") */
+  --e3-width: 1160px;               /* Editor 3: the text area, margins included (the pane narrows it;
+                                       its right-edge handle drags it, kept per computer) */
+  --read-measure: none;             /* Editor 3: the longest prose line (none: the text area's) */
+  --read-display-extra: 0px;        /* Editor 3: how far a display formula may run past the prose */
+  --read-page-width: 860px;         /* HTML exports: the text column, padding included */
+  --read-h1: 1.35em;                /* Editor 3's headings, relative to the text */
+  --read-h2: 1.2em;
+  --read-h3: 1.1em;
+}
+
+/* Chat-like: the Claude panel's feel — sans, smaller, tighter, ~70 characters a line. */
+:root {
+  --read-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --read-size: 15px;
+  --read-leading: 1.5;
+  --read-measure: 600px;
+  --e3-width: 900px;
+  --read-display-extra: 180px;
+  --read-page-width: 680px;
+}
+</style>
+<style>
+ body{font-family:var(--read-font);font-size:var(--read-size);line-height:var(--read-leading);hyphens:var(--read-hyphens);max-width:var(--read-page-width);margin:22px auto;padding:0 18px;color:#22262b}
+ details.qv-sec{margin:6px 0}
+ details.qv-sec>summary{font-family:system-ui,sans-serif;font-weight:600;cursor:pointer;
+   border-bottom:1px solid #dcdfd9;padding:3px 0;list-style:none}
+ details.qv-sec>summary::before{content:"\25B8 ";color:#6b7178}
+ details.qv-sec[open]>summary::before{content:"\25BE "}
+ details.qv-sec[data-d="1"]>summary{font-size:1.35em;font-weight:700;border-bottom:2px solid #b8beb3}
+ details.qv-sec[data-d="2"]>summary{font-size:1.18em}
+ details.qv-sec[data-d="3"]>summary{font-size:1.05em;border-bottom-color:#eceee9}
+ details.qv-sec[data-d="4"]>summary,details.qv-sec[data-d="5"]>summary,details.qv-sec[data-d="6"]>summary{font-size:1em;font-weight:500;font-style:italic;border-bottom:0}
+ details.qv-sec>div.qv-secbody{padding-left:20px;border-left:3px solid #e3e6df;margin-left:4px}
+ .qv-preamble{background:#e4ede9;border-radius:5px;padding:8px 12px;margin:8px 0 12px;font-size:.95em}
+ .qv-intro{margin:4px 0 8px;font-style:italic}
+ ol.qv-list{padding-left:26px}
+ ol.qv-sublist{list-style:none;counter-reset:qvsub;padding-left:26px;margin:6px 0}
+ ol.qv-sublist>li{margin:5px 0;counter-increment:qvsub;position:relative}
+ ol.qv-sublist>li::before{content:"(" counter(qvsub,lower-alpha) ")";
+   position:absolute;left:-24px;font-family:system-ui,sans-serif;color:#4a5058}
+ .qv-prose{margin:6px 0}
+ .qv-gtext{margin:8px 0}
+ table{border-collapse:collapse;margin:10px auto;font-size:.95em}
+ th,td{border:1px solid #d6d9d2;padding:3px 9px;text-align:left;vertical-align:top}
+ th{background:#f3f4f0}
+ .qv-conclusion{border-top:1px solid #dcdfd9;padding-top:8px;margin-top:12px}
+ .qv-fold{margin:8px 0 12px}.qv-fold>summary{cursor:pointer}
+
+ .qv-env{--qc:#a2a8b1;margin:10px 0;padding:1px 0 1px 12px;border-left:3px solid var(--qc)}
+ .qv-env-theorem{--qc:#7d9a94}.qv-env-lemma{--qc:#93aaa5}.qv-env-definition{--qc:#a2a8b1}
+ .qv-env-example{--qc:#bfae86}.qv-env-proof{--qc:#9aa3b8}.qv-env-remark{--qc:#a9b6a2}
+ .qv-env-comment{--qc:#c9ac7c}.qv-env-code{--qc:#8fa98a}
+ .qv-code-cap{font:600 11px/1.6 system-ui,sans-serif;color:#7a8087;margin:0 0 2px}
+ .qv-env-code pre{margin:0;overflow-x:auto}
+ .qv-env-proof{margin:8px 0 12px}
+ .qv-env-remark,.qv-env-comment{color:#4a4a4a;font-size:.95em}
+ .qv-env-body>:first-child{margin-top:0}.qv-env-body>:last-child{margin-bottom:0}
+ .qv-fold-ok .qv-lead{cursor:pointer;border-bottom:1px dotted transparent}
+ .qv-fold-ok .qv-lead:hover,.qv-fold-ok .qv-lead:focus{border-bottom-color:var(--qc);outline:none}
+ .qv-env-shut{display:none;cursor:pointer;font-style:italic;color:#7a8087}
+ .qv-env-shut:hover,.qv-env-shut:focus{color:#22262b;outline:none}
+ .qv-env-shut::before{content:attr(data-mark);display:inline-block;min-width:13px;text-align:center;
+   font:normal 600 10px/15px system-ui,sans-serif;color:#fff;background:var(--qc);border-radius:3px;
+   padding:0 3px;margin-right:8px;vertical-align:1px}
+ .qv-closed>.qv-env-body{display:none}.qv-closed>.qv-env-shut{display:block}
+ @media print{.qv-closed>.qv-env-body{display:block}.qv-closed>.qv-env-shut{display:none}}
+ .qb-interactive{display:block;margin:14px 0;text-align:center}
+ .qb-interactive iframe{display:block;width:100%;height:560px;max-width:100%;border:1px solid #d6d9de;border-radius:4px;background:#fff;box-sizing:border-box}
+ .qb-int-cap{display:block;margin-top:4px;font-size:.92em;color:#5a605a}
+ .qb-int-missing{color:#8f2f26;font-style:italic}
+ .dim{color:#9aa0a6}
+ .qv-appendix{margin-top:56px;padding-top:6px;border-top:2px solid #dcdfd9;break-before:page;page-break-before:always}
+ .qv-references{margin-top:48px;padding-top:6px;border-top:2px solid #dcdfd9}
+ .qv-references ul{list-style:none;padding-left:0}
+ .qv-references li{margin:.45em 0;padding-left:1.6em;text-indent:-1.6em}
+ .qv-newpage{break-before:page;page-break-before:always}
+ .qv-ans{margin:14px 0 4px}.qv-ans-sub{margin:6px 0 4px 22px}
+ .qv-ans-n{font-family:system-ui,sans-serif;font-weight:700}
+ .qv-ans-n a{color:inherit;text-decoration:none}
+ .qv-ans-t{font-family:system-ui,sans-serif;font-weight:600;color:#3d6b64;font-size:.9em}
+ .qv-ans-part>div{margin:2px 0 6px}
+ .qv-q{margin:9px 0}
+ .qv-sol{margin:4px 0 0 2px;font-size:.93em}
+ .qv-sol>summary{cursor:pointer;color:#3d6b64;font-family:system-ui,sans-serif}
+ .qv-answer-d>summary{color:#2f7a4f}
+ .choice-row{display:flex;gap:8px;padding:2px 0}
+ .choice-row.correct{background:#eaf5ee;border-radius:4px}
+ .choice-mark{width:16px;flex-shrink:0}
+ img{max-width:260px;height:auto;background:#fff;border-radius:4px;vertical-align:middle}
+ p>img:only-child{display:block;margin:14px auto;width:60%;max-width:100%}
+ a.qref{color:#3d6b64;text-decoration:none;border-bottom:1px solid #cfe0da}
+ a.qref:hover{border-bottom-color:#3d6b64;background:#e4ede9}
+ .qref-broken{color:#b23b3b;border-bottom:1px dotted #b23b3b;cursor:help}
+ :target{background:#fff6d8;border-radius:4px}
+</style></head><body>
+<details class="qv-sec" data-d="1" open id="AQM-2026-L4-handout"><summary>L4 handout</summary><div class="qv-secbody"><details class="qv-sec" data-d="2" open id="AQM-2026-L4-quiz"><summary>Quiz: scattering and the first Born approximation</summary><div class="qv-secbody"><div class="qv-gtext" data-md="Each question shows one of the main formulas of scattering theory, in the notation of Sakurai and Napolitano, chapter 6 ([Sakurai and Napolitano 2011](#bib-sakurai2011 &quot;Sakurai, J. J. and Napolitano, J. (2011). Modern Quantum Mechanics. Addison-Wesley, Boston.&quot;)), and asks what it is called and what it is for. From question 6 on, there are short computations."></div><ol class="qv-list" start="1"><li class="qv-q" id="AQM-2026-L4-quiz-1"><div class="qv-stmt" data-md="A particle is scattered by a potential:
+$$
+H=H_0+V\,,\qquad H_0=\frac{\mathbf p^2}{2m}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-1a" id="AQM-2026-L4-quiz-1a"><div class="qv-stmt" data-md="What do $H_0$ and $V$ describe?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-1b" id="AQM-2026-L4-quiz-1b"><div class="qv-stmt" data-md="Is $V$ time-dependent?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="$H_0$ is the kinetic energy of the free particle; its eigenstates are the plane waves $\ket{\mathbf k}$. $V=V(\mathbf x)$ is the interaction with the scatterer (the target), a potential energy of finite range."></div></li><li><div data-md="No. $V$ is time-independent, so the energy is conserved: the scattering is **elastic**, and it is described by stationary states of $H$ with the energy $E=\hbar^2k^2/2m$ of the incident particle. (In the derivation $V$ is imagined to be switched on infinitely slowly from $t=-\infty$; this is where the $\pm i\varepsilon$ in the Lippmann–Schwinger equation comes from.)"></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-2"><div class="qv-stmt" data-md="$$
+\ket{\psi^{(\pm)}}=\ket{i}+\frac{1}{E-H_0\pm i\varepsilon}\,V\ket{\psi^{(\pm)}}\,,\qquad\ket{i}=\ket{\mathbf k}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-2a" id="AQM-2026-L4-quiz-2a"><div class="qv-stmt" data-md="How is this equation called?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-2b" id="AQM-2026-L4-quiz-2b"><div class="qv-stmt" data-md="What is $\ket{\psi^{(+)}}$?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-2c" id="AQM-2026-L4-quiz-2c"><div class="qv-stmt" data-md="What is $\mathbf k$ in $\ket i=\ket{\mathbf k}$? "></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The **Lippmann–Schwinger equation**."></div></li><li><div data-md="The **scattering state**: an eigenstate of the full Hamiltonian, $H\ket{\psi^{(+)}}=E\ket{\psi^{(+)}}$, with the same energy as $\ket i$, which becomes $\ket i$ when $V\to0$. In position space it is the incident plane wave plus **outgoing** spherical waves, the physical boundary condition of a scattering experiment. ($\ket{\psi^{(-)}}$ has incoming spherical waves instead.)"></div></li><li><div data-md="$\mathbf k$ is the **wave vector of the incident particle**: it points along the beam, $\hbar\mathbf k$ is its momentum and $E=\hbar^2k^2/2m$ its energy. In the box normalisation, $\bra{\mathbf x}\ket{\mathbf k}=e^{i\mathbf k\cdot\mathbf x}/L^{3/2}$."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-3"><div class="qv-stmt" data-md="$$
+G_\pm(\mathbf x,\mathbf x')=\frac{\hbar^2}{2m}\mel{\mathbf x}{\frac{1}{E-H_0\pm i\varepsilon}}{\mathbf x'}=-\frac{1}{4\pi}\,\frac{e^{\pm ik|\mathbf x-\mathbf x'|}}{|\mathbf x-\mathbf x'|}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-3a" id="AQM-2026-L4-quiz-3a"><div class="qv-stmt" data-md="How is $G_\pm$ called?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-3b" id="AQM-2026-L4-quiz-3b"><div class="qv-stmt" data-md="What is it for? What does $e^{+ik|\mathbf x-\mathbf x'|}/|\mathbf x-\mathbf x'|$ describe?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The **Green's function** (of the Helmholtz equation, $(\nabla^2+k^2)G_\pm=\delta^{(3)}(\mathbf x-\mathbf x')$); also called the free **propagator**. $G_+$ is the outgoing one, $G_-$ the incoming one.
+
+**Physical meaning.** Up to the factor $\frac{\hbar^2}{2m}$, $G_\pm(\mathbf x,\mathbf x')$ is the **probability amplitude** for a free particle of energy $E$ to go from $\mathbf x'$ to $\mathbf x$. Since
+$$
+\frac{1}{E-H_0+i\varepsilon}=-\frac{i}{\hbar}\int_0^\infty dt\,e^{i(E-H_0+i\varepsilon)t/\hbar}\,,
+$$
+$G_+$ is the time-dependent amplitude $K(\mathbf x,t;\mathbf x',0)=\mel{\mathbf x}{e^{-iH_0t/\hbar}}{\mathbf x'}$, to start at $\mathbf x'$ and be found at $\mathbf x$ a time $t$ later, summed over all *positive* times $t>0$ with the phase $e^{iEt/\hbar}$. The particle only goes forward in time: that is why the wave is outgoing.
+
+**Normalisation.** Summed over all the places where the particle can end up, the probability is conserved. For the time-dependent amplitude this is the unitarity of $e^{-iH_0t/\hbar}$: a normalised state stays normalised, $\int d^3x\,|\psi(\mathbf x,t)|^2=1$, where $\psi(\mathbf x,t)=\int d^3x'\,K(\mathbf x,t;\mathbf x',0)\,\psi(\mathbf x',0)$. The outgoing wave of fixed energy is different: it is a stationary state, not a normalisable one, and $\int d^3x\,|G_+|^2$ diverges. With $r=|\mathbf x-\mathbf x'|$, $|G_+|^2=\frac{1}{16\pi^2r^2}$, so every spherical shell of thickness $dr$ holds the same probability $\frac{dr}{4\pi}$, at all distances. A state of sharp energy lasts forever (energy–time uncertainty): $G_+$ describes a point source at $\mathbf x'$ that emits **steadily**, and the total probability grows with the time it has been emitting. (With $\varepsilon>0$ the wave is damped, $|G_+|^2\propto e^{-2\varepsilon r/\hbar v}/r^2$, and the integral is finite, $\propto\hbar v/\varepsilon$: $\hbar/\varepsilon$ is how long the source has been on.)
+
+What is normalised is therefore a **rate**, the probability **flux**. The flux through a sphere around $\mathbf x'$,
+$$
+\frac{\hbar k}{m}\,|G_+|^2\,r^2d\Omega=\frac{\hbar k}{m}\,\frac{d\Omega}{16\pi^2}\,,
+$$
+does not depend on $r$: the $1/r$ of the spherical wave is exactly what makes the flux the same through every sphere, so no probability is lost on the way out. Divided by the total flux $\frac{\hbar k}{m}\frac{1}{4\pi}$, the fraction going into $d\Omega$ is $\frac{d\Omega}{4\pi}$, which integrates to $1$ over all directions. A normalised probability, integrating to $1$ over all space, needs a wave packet: a superposition of energies, localised in time, which crosses every sphere once. This is the same reason why a cross section is defined with fluxes, not with probabilities."></div></li><li><div data-md="It turns the Lippmann–Schwinger equation into an integral equation for the wave function,
+$$
+\bra{\mathbf x}\ket{\psi^{(+)}}=\bra{\mathbf x}\ket{i}+\frac{2m}{\hbar^2}\int d^3x'\,G_+(\mathbf x,\mathbf x')\,V(\mathbf x')\bra{\mathbf x'}\ket{\psi^{(+)}}\,.
+$$
+$e^{ik|\mathbf x-\mathbf x'|}/|\mathbf x-\mathbf x'|$ is a spherical wave going out from the point $\mathbf x'$: every point of the potential, hit by the wave, emits a spherical wave, and the scattered wave is their sum."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-4"><div class="qv-stmt" data-md="$$
+f(\mathbf k',\mathbf k)=-\frac{mL^3}{2\pi\hbar^2}\mel{\mathbf k'}{V}{\psi^{(+)}}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-4a" id="AQM-2026-L4-quiz-4a"><div class="qv-stmt" data-md="How is $f$ called? Where does it appear in the wave function?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-4b" id="AQM-2026-L4-quiz-4b"><div class="qv-stmt" data-md="What are the units of $f$?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The **scattering amplitude**. Far from the target, at distance $r$ in the direction $\mathbf k'=k\hat{\mathbf r}$,
+$$
+\bra{\mathbf x}\ket{\psi^{(+)}}\ \longrightarrow\ \frac{1}{L^{3/2}}\Bigl[e^{i\mathbf k\cdot\mathbf x}+f(\mathbf k',\mathbf k)\,\frac{e^{ikr}}{r}\Bigr]:
+$$
+$f$ is the amplitude of the outgoing spherical wave in the direction $\mathbf k'$."></div></li><li><div data-md="A **length** (since $e^{ikr}/r$ has the units of $1/\text{length}$, and the bracket must be dimensionless)."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-5"><div class="qv-stmt" data-md="$$
+\frac{d\sigma}{d\Omega}=|f(\mathbf k',\mathbf k)|^2\,,\qquad\sigma_{\rm tot}=\int d\Omega\,\frac{d\sigma}{d\Omega}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-5a" id="AQM-2026-L4-quiz-5a"><div class="qv-stmt" data-md="How is $d\sigma/d\Omega$ called, and what does it measure?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-5b" id="AQM-2026-L4-quiz-5b"><div class="qv-stmt" data-md="How is $\sigma_{\rm tot}$ called, and what does it measure?"></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-5c" id="AQM-2026-L4-quiz-5c"><div class="qv-stmt" data-md="What are the units of measurement of $\sigma$ and $d\sigma/d\Omega$?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The **differential cross section**: the number of particles scattered per unit time into the solid angle $d\Omega$ around $\mathbf k'$, divided by $d\Omega$ and by the incident flux (particles per unit area per unit time)."></div></li><li><div data-md="The **total cross section**: the total number of particles scattered per unit time, in all directions, divided by the incident flux. It is the effective area that the target presents to the beam."></div></li><li><div data-md="$\sigma$ is an **area**. In nuclear and particle physics the unit is the **barn**,
+$$
+1\ \text{b}=10^{-28}\ \text{m}^2=100\ \text{fm}^2\,,
+$$
+with mb, $\mu$b, … ; $d\sigma/d\Omega$ is an area per steradian, e.g. mb/sr. For atoms Å$^2=10^{-20}$ m$^2$ is the natural unit."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-6"><div class="qv-stmt" data-md="![](data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHhtbG5zOnhsaW5rPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5L3hsaW5rIiB3aWR0aD0iOTQuMTZwdCIgaGVpZ2h0PSI4Ni41NDgiIHZpZXdCb3g9IjAgMCA5NC4xNiA2NC45MTEiPjwhLS0gdGlrei1zb3VyY2UgMDNhM2M0Y2IzOWJkNGQzMjYzMzgzYWJhMDVhZjJiYzI3ZDJkNmFhNCAtLT48ZGVmcz48cGF0aCBpZD0iYiIgZD0iTTIuMTQtMi4zNnYtNC41NjJsLTEuNzY1LjA3OHYuNDY5Yy42MSAwIC42ODggMCAuNjg4LjM5djUuNTE2SC4zNzVWMGMuMzYtLjAxNi44MjgtLjAzMSAxLjE4OC0uMDMxLjM3NSAwIC44NDMuMDE1IDEuMjAzLjAzMXYtLjQ2OWgtLjY4OHYtMS4yNjVjLjI5Ny0uMjM1LjM3NS0uMjk3LjU3OC0uNDIybDEgMS4yNWMuMDk0LjEyNS4yNS4zMTIuMjUuMzQ0IDAgLjA5My0uMTcyLjA5My0uMzEyLjA5M1YwYTUzIDUzIDAgMCAxIDEuMjE5LS4wMzFjLjM1OSAwIC43MDMuMDE1IDEuMDQ2LjAzMXYtLjQ2OWgtLjE3MWMtLjQzOCAwLS40Ny0uMDQ3LS41OTQtLjIwM0wzLjQwNi0yLjc2NiA0LjcwMy0zLjc4Yy4xNC0uMTEuMjM0LS4xNzIuOTA2LS4xNzJ2LS40NjljLS4yOC4wMzEtLjUzLjAzMS0uNzguMDMxLS4yNjYgMC0uOTIzLS4wMy0xLjE1Ny0uMDN2LjQ2OGMuMjM0IDAgLjI2NS4wMzEuMzQ0LjExWm0wIDAiLz48cGF0aCBpZD0iZCIgZD0iTTIuMDE2LTMuMjk3Yy4wNjItLjExLjA2Mi0uMTcyLjA2Mi0uMjE5IDAtLjIxOC0uMTg3LS4zNzUtLjQwNi0uMzc1LS4yNjYgMC0uMzQ0LjIyLS4zNzUuMzI5TC4zNzUtLjU0N2EuMy4zIDAgMCAwLS4wNDcuMTFjMCAuMDc4LjIxOS4xNTYuMjgxLjE1Ni4wNDcgMCAuMDQ3LS4wMTYuMDk0LS4xMjVabTAgMCIvPjxwYXRoIGlkPSJlIiBkPSJNNC41MzEtNC45ODRjMC0uNjU3LS4xNzItMi4wNDctMS4xODctMi4wNDctMS4zOSAwLTIuOTIyIDIuODEyLTIuOTIyIDUuMDk0Qy40MjItMSAuNzAzLjEwOCAxLjYwOS4xMDhjMS40MDcgMCAyLjkyMi0yLjg1OSAyLjkyMi01LjA5M00xLjQ3LTMuNjI1Yy4xNzItLjYyNS4zNzUtMS40MjIuNzgxLTIuMTQuMjY2LS40ODUuNjI1LTEuMDQ4IDEuMDc4LTEuMDQ4LjQ4NSAwIC41NDcuNjQxLjU0NyAxLjIwNCAwIC41LS4wNzggMS0uMzEyIDEuOTg0Wm0yIC4zMjhjLS4xMS40NTMtLjMxMyAxLjI5Ny0uNzAzIDIuMDE2LS4zNDQuNjg3LS43MiAxLjE3Mi0xLjE1NyAxLjE3Mi0uMzI4IDAtLjUzLS4yOTctLjUzLTEuMjIgMC0uNDIxLjA2Mi0xIC4zMTItMS45NjhabTAgMCIvPjxjbGlwUGF0aCBpZD0iYSI+PHBhdGggZD0iTTYyIDQyaDI2djIyLjkxSDYyWm0wIDAiLz48L2NsaXBQYXRoPjxjbGlwUGF0aCBpZD0iYyI+PHBhdGggZD0iTTAgNGg3M3Y2MC45MUgwWm0wIDAiLz48L2NsaXBQYXRoPjwvZGVmcz48cGF0aCBmaWxsPSJub25lIiBzdHJva2U9IiMwMDAiIHN0cm9rZS1taXRlcmxpbWl0PSIxMCIgc3Ryb2tlLXdpZHRoPSIuNzk3IiBkPSJNNC4zODMgNTUuMTRoNjkuMTIiLz48cGF0aCBkPSJNNzYuNDQxIDU1LjE0Yy0uMzU5LS4wOS0xLjk0NS0uNjA5LTIuOTM3LTEuMTcxdjIuMzQ3Yy45OTItLjU2MiAyLjU3OC0xLjA4MiAyLjkzNy0xLjE3NW0wIDAiLz48ZyBjbGlwLXBhdGg9InVybCgjYSkiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9Ii43OTciIGQ9Ik03Ni40NDEgNTUuMTRjLS4zNTktLjA5LTEuOTQ1LS42MDktMi45MzctMS4xNzF2Mi4zNDdjLjk5Mi0uNTYyIDIuNTc4LTEuMDgyIDIuOTM3LTEuMTc1Wm0wIDAiLz48L2c+PHVzZSB4bGluazpocmVmPSIjYiIgeD0iODEuODAzIiB5PSI1OC42MDIiLz48ZyBjbGlwLXBhdGg9InVybCgjYykiPjxwYXRoIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzAwMCIgc3Ryb2tlLW1pdGVybGltaXQ9IjEwIiBzdHJva2Utd2lkdGg9Ii43OTciIGQ9Im00LjM4MyA1NS4xNCA1Ni42Mi0zOS42NDQiLz48L2c+PHBhdGggc3Ryb2tlPSIjMDAwIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iLjc5NyIgZD0iTTYzLjQxIDEzLjgxMmMtLjM0OC4xMy0xLjk0NS42MTgtMy4wODIuNzIzbDEuMzQ4IDEuOTIyYy40ODgtMS4wMzEgMS40OTItMi4zNjMgMS43MzQtMi42NDVabTAgMCIvPjx1c2UgeGxpbms6aHJlZj0iI2IiIHg9IjY2LjE1IiB5PSIxMS40NzUiLz48dXNlIHhsaW5rOmhyZWY9IiNkIiB4PSI3Mi4xOTciIHk9IjcuODU5Ii8+PHBhdGggZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDAwIiBzdHJva2UtbWl0ZXJsaW1pdD0iMTAiIHN0cm9rZS13aWR0aD0iLjQ5OCIgZD0iTTI4LjQ4IDU1LjE0YTI0LjEgMjQuMSAwIDAgMC00LjM1OS0xMy44MiIvPjx1c2UgeGxpbms6aHJlZj0iI2UiIHg9IjMyLjk5NSIgeT0iNDguOCIvPjxwYXRoIGQ9Ik01Ljc3NyA1NS4xNGExLjM5NSAxLjM5NSAwIDEgMC0yLjc4Ny4wMDIgMS4zOTUgMS4zOTUgMCAwIDAgMi43ODctLjAwMW0wIDAiLz48L3N2Zz4=){width=140 align=right}
+The vector
+$$
+\mathbf q=\mathbf k-\mathbf k'
+$$
+is the difference between the incident wave vector $\mathbf k$ and the scattered one $\mathbf k'$, and $\theta$ is the angle between them (the scattering angle)."></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-6a" id="AQM-2026-L4-quiz-6a"><div class="qv-stmt" data-md="How is $\hbar\mathbf q$ called? Compute $q\equiv|\mathbf q|$ as a function of $k\equiv|\mathbf k|$ and $\theta$."></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-6b" id="AQM-2026-L4-quiz-6b"><div class="qv-stmt" data-md="What values can $q$ take?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="$\hbar\mathbf q$ is the **momentum transfer** (the momentum given to the target, up to sign). The scattering is elastic, so $|\mathbf k'|=|\mathbf k|=k$, and
+$$
+q^2=k^2+k^2-2k^2\cos\theta=4k^2\sin^2\frac\theta2\,,\qquad q=2k\sin\frac\theta2\,.
+$$"></div></li><li><div data-md="$0\le q\le2k$: $q=0$ in the forward direction, $\theta=0$, and $q=2k$ for backward scattering, $\theta=\pi$."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-7"><div class="qv-stmt" data-md="$$
+f^{(1)}(\mathbf k',\mathbf k)=-\frac{1}{4\pi}\,\frac{2m}{\hbar^2}\int d^3x'\,e^{i(\mathbf k-\mathbf k')\cdot\mathbf x'}\,V(\mathbf x')\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-7a" id="AQM-2026-L4-quiz-7a"><div class="qv-stmt" data-md="How is $f^{(1)}$ called? Which approximation gives it?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The scattering amplitude in the **first Born approximation**. It is obtained by replacing $\ket{\psi^{(+)}}$ by the incident plane wave $\ket{\mathbf k}$ in the scattering amplitude $f$ of question [[AQM-2026-L4-quiz-4]], that is, by keeping only the first order in $V$."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-8"><div class="qv-stmt" data-md="Let the potential be spherically symmetric, $V(\mathbf x')=V(r)$ with $r=|\mathbf x'|$. Simplify the amplitude $f^{(1)}$ of question [[AQM-2026-L4-quiz-7]] to a radial integral. Since it depends on $\mathbf k$ and $\mathbf k'$ only through $q$, write it as $f^{(1)}(q)$."></div><details class="qv-sol qv-answer-d" data-confirm="answer"><summary>Answer</summary><div data-md="$f^{(1)}$ depends only on $q=|\mathbf q|$. Taking $\mathbf q$ along the $z$-axis, the angular integral is $\int d\Omega\,e^{iqr\cos\vartheta}=\frac{4\pi\sin qr}{qr}$, and
+$$
+f^{(1)}(q)=-\frac{2m}{\hbar^2}\,\frac{1}{q}\int_0^\infty r\,V(r)\sin qr\,dr\,,\qquad q=2k\sin\frac\theta2\,.
+$$"></div></details></li><li class="qv-q" id="AQM-2026-L4-quiz-9"><div class="qv-stmt" data-md="Compute $f^{(1)}(q)$ of question [[AQM-2026-L4-quiz-8]] in the limit $q\to0$."></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L4-quiz-9a" id="AQM-2026-L4-quiz-9a"><div class="qv-stmt" data-md="For any $V(r)$ (give the answer as an integral)."></div></li><li class="qv-q" data-qid="AQM-2026-L4-quiz-9b" id="AQM-2026-L4-quiz-9b"><div class="qv-stmt" data-md="For the spherical well
+$$
+V(r)=\begin{cases}V_0\,, &amp; r\le a\,,\\ 0\,, &amp; r>a\,.\end{cases}
+$$"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="With $\sin qr\simeq qr$,
+$$
+f^{(1)}(0)=-\frac{2m}{\hbar^2}\int_0^\infty r^2\,V(r)\,dr=-\frac{1}{4\pi}\,\frac{2m}{\hbar^2}\int d^3x\,V(r)\,:
+$$
+the volume integral of the potential. At low energy ($k\to0$, hence $q\to0$ at every angle) the scattering is isotropic."></div></li><li><div data-md="$$
+f^{(1)}(0)=-\frac{2m}{\hbar^2}\,V_0\,\frac{a^3}{3}=-\frac{2mV_0a^3}{3\hbar^2}\,.
+$$
+It is positive for an attractive well ($V_0&lt;0$)."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L4-quiz-10"><div class="qv-stmt" data-md="For the spherical well of question [[AQM-2026-L4-quiz-9b]], compute $f^{(1)}(q)$ for all $q$ and sketch $|f^{(1)}|^2$ as a function of $q$."></div><details class="qv-sol qv-answer-d" data-confirm="answer"><summary>Answer</summary><div data-md="$$
+f^{(1)}(q)=-\frac{2mV_0a^3}{\hbar^2}\,\frac{\sin qa-qa\cos qa}{(qa)^3}\,,
+$$
+$$
+|f^{(1)}(q)|^2=\Bigl(\frac{2mV_0a^3}{\hbar^2}\Bigr)^2\frac{(\sin qa-qa\cos qa)^2}{(qa)^6}\,.
+$$
+The sketch: the maximum $\bigl(\frac{2mV_0a^3}{3\hbar^2}\bigr)^2$ at $q=0$, then a decrease to zeros at $qa=4.49$, $7.73$, $10.9$, … (the roots of $\tan qa=qa$, spaced by about $\pi/a$), with secondary maxima in between that fall off as $(qa)^{-4}$. It is a diffraction pattern: the positions of the zeros give the size $a$ of the target. This is how the radii of nuclei are estimated from proton scattering."></div></details></li></ol></div></details></div></details><section class="qv-references"><h2>References</h2><ul><li id="bib-sakurai2011">Sakurai, J. J. and Napolitano, J. (2011). <em>Modern Quantum Mechanics</em>. Addison-Wesley, Boston.</li></ul></section>
+<script>
+var md=window.markdownit({html:false,breaks:false});
+// `--` en-dash, `---` em-dash outside maths and code (as static/js/render.js)
+md.core.ruler.push('qbdash', function (state) {
+  state.tokens.forEach(function (t) {
+    if (t.type !== 'inline' || !t.children) return;
+    t.children.forEach(function (c) {
+      if (c.type === 'text') c.content = c.content.replace(/(?<!-)---(?!-)/g, '\u2014').replace(/(?<![-<])--(?![->])/g, '\u2013');
+    });
+  });
+});
+// markdown-it's default validateLink allowlists only data:image/(gif|png|jpeg|webp) -
+// every bank figure is an SVG, so a bare data:image/svg+xml URI from _img_data_uri()
+// is silently rejected at parse time (the image never becomes an <img> tag at all) unless
+// this is relaxed. Safe here: these URIs are generated server-side from the bank's own
+// local files, not from untrusted input, and an <img>-rendered SVG can't execute scripts.
+md.validateLink=function(){return true;};
+var MS=/\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+?\$/g;
+// A free-standing < or & in math (e.g. -1<e^{i\varphi}...) must be HTML-
+// escaped before going back into an innerHTML string, or the browser's
+// HTML parser reads "<e..." as an opening tag and swallows text up to the
+// next > -- see static/js/render.js:escapeHtml for the same fix in the live editor.
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function shield(t,s){return (t||'').replace(MS,function(m){s.push(esc(m));return 'zzmjzz'+(s.length-1)+'zz';});}
+function restore(h,s){return h.replace(/zzmjzz(\d+)zz/g,function(_,i){return s[+i];});}
+// [[target|text]] is shielded from markdown-it as well (after the math): its | would split a table cell.
+function wshield(t,w){return t.replace(/\[\[(?:[^\]\n]|\](?!\]))*?\]\]/g,function(m){w.push(md.utils.escapeHtml(m));return 'zzwlzz'+(w.length-1)+'zz';});}
+function wrestore(h,w){return h.replace(/zzwlzz(\d+)zz/g,function(_,i){return w[+i];});}
+function imgAttrs(h){return h.replace(/(<img\b[^>]*?)\s*\/?>(\s*)\{([^}]*)\}/g,function(m,o,ws,a){var st='';var mw=/width\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);var mh=/height\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);var mal=/align\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);function unq(x){return x.replace(/^["']|["']$/g,'');}function px(x){x=unq(x);return /[%a-z]$/i.test(x)?x:x+'px';}if(mw)st+='width:'+px(mw[1])+';max-width:none;';if(mh)st+='height:'+px(mh[1])+';';if(mal){var al=unq(mal[1]).toLowerCase();if(al==='left'||al==='right'){st+='float:'+al+';margin:4px '+(al==='left'?'16px 8px 0':'0 8px 16px')+';';if(!mw)st+='max-width:50%;';}else if(al==='center'){st+='display:block;margin:14px auto;float:none;';}else if(al==='inline'){st+='display:inline;max-width:260px;width:auto;height:auto;margin:0 4px;float:none;';}}return st?o+' style="'+st+'">':o+'>';});}
+var REFS={"AQM-2026-L4-handout": {"href": "#AQM-2026-L4-handout", "text": "L4 handout"}, "AQM-2026-L4-quiz": {"href": "#AQM-2026-L4-quiz", "text": "Quiz: scattering and the first Born approximation"}, "AQM-2026-L4-quiz-1": {"href": "#AQM-2026-L4-quiz-1", "text": "1"}, "AQM-2026-L4-quiz-1a": {"href": "#AQM-2026-L4-quiz-1a", "text": "1(a)"}, "AQM-2026-L4-quiz-1b": {"href": "#AQM-2026-L4-quiz-1b", "text": "1(b)"}, "AQM-2026-L4-quiz-2": {"href": "#AQM-2026-L4-quiz-2", "text": "2"}, "AQM-2026-L4-quiz-2a": {"href": "#AQM-2026-L4-quiz-2a", "text": "2(a)"}, "AQM-2026-L4-quiz-2b": {"href": "#AQM-2026-L4-quiz-2b", "text": "2(b)"}, "AQM-2026-L4-quiz-2c": {"href": "#AQM-2026-L4-quiz-2c", "text": "2(c)"}, "AQM-2026-L4-quiz-3": {"href": "#AQM-2026-L4-quiz-3", "text": "3"}, "AQM-2026-L4-quiz-3a": {"href": "#AQM-2026-L4-quiz-3a", "text": "3(a)"}, "AQM-2026-L4-quiz-3b": {"href": "#AQM-2026-L4-quiz-3b", "text": "3(b)"}, "AQM-2026-L4-quiz-4": {"href": "#AQM-2026-L4-quiz-4", "text": "4"}, "AQM-2026-L4-quiz-4a": {"href": "#AQM-2026-L4-quiz-4a", "text": "4(a)"}, "AQM-2026-L4-quiz-4b": {"href": "#AQM-2026-L4-quiz-4b", "text": "4(b)"}, "AQM-2026-L4-quiz-5": {"href": "#AQM-2026-L4-quiz-5", "text": "5"}, "AQM-2026-L4-quiz-5a": {"href": "#AQM-2026-L4-quiz-5a", "text": "5(a)"}, "AQM-2026-L4-quiz-5b": {"href": "#AQM-2026-L4-quiz-5b", "text": "5(b)"}, "AQM-2026-L4-quiz-5c": {"href": "#AQM-2026-L4-quiz-5c", "text": "5(c)"}, "AQM-2026-L4-quiz-6": {"href": "#AQM-2026-L4-quiz-6", "text": "6"}, "AQM-2026-L4-quiz-6a": {"href": "#AQM-2026-L4-quiz-6a", "text": "6(a)"}, "AQM-2026-L4-quiz-6b": {"href": "#AQM-2026-L4-quiz-6b", "text": "6(b)"}, "AQM-2026-L4-quiz-7": {"href": "#AQM-2026-L4-quiz-7", "text": "7"}, "AQM-2026-L4-quiz-7a": {"href": "#AQM-2026-L4-quiz-7a", "text": "7(a)"}, "AQM-2026-L4-quiz-8": {"href": "#AQM-2026-L4-quiz-8", "text": "8"}, "AQM-2026-L4-quiz-9": {"href": "#AQM-2026-L4-quiz-9", "text": "9"}, "AQM-2026-L4-quiz-9a": {"href": "#AQM-2026-L4-quiz-9a", "text": "9(a)"}, "AQM-2026-L4-quiz-9b": {"href": "#AQM-2026-L4-quiz-9b", "text": "9(b)"}, "AQM-2026-L4-quiz-10": {"href": "#AQM-2026-L4-quiz-10", "text": "10"}, "l4 handout": {"href": "#AQM-2026-L4-handout", "text": "L4 handout"}, "l4-handout": {"href": "#AQM-2026-L4-handout", "text": "L4 handout"}, "quiz: scattering and the first born approximation": {"href": "#AQM-2026-L4-quiz", "text": "Quiz: scattering and the first Born approximation"}, "quiz-scattering-and-the-first-born-approximation": {"href": "#AQM-2026-L4-quiz", "text": "Quiz: scattering and the first Born approximation"}};
+// [[target]] / [[target|text]] -> an in-document <a href="#id"> to the
+// numbered question / labelled section (see webexport._number_refs).
+function wiki(h){return h.replace(/(<(?:code|pre)\b[\s\S]*?<\/(?:code|pre)>)|(\[\[(?:[^\]\n]|\](?!\]))*?\]\])/g,function(m,c,wl){
+  if(c)return c;
+  return wl.replace(/\[\[\s*([^\]|]+?)\s*(?:\|\s*((?:[^\]\n]|\](?!\]))*?)\s*)?\]\]/g,function(mm,tg,al){
+    tg=tg.trim();var r=REFS[tg]||REFS[tg.toLowerCase()];var txt=esc((al&&al.trim())?al.trim():(r?r.text:tg));
+    return r?('<a class="qref" href="'+esc(r.href)+'">'+txt+'</a>')
+            :('<span class="qref qref-broken" title="unresolved: '+esc(tg)+'">'+txt+'</span>');
+  });
+});}
+// wiki() runs while math is still shielded, so `[[x,y]]` commutators and
+// `\mathbb{R}[[x]]` inside `$…$` are never rewritten as links.
+function rmd(t,inl){var s=[],w=[];var h=wshield(shield(t,s),w);h=inl?md.renderInline(h):md.render(h);return restore(wiki(qbInter(imgAttrs(wrestore(h,w)))),s);}
+
+// An interactive, ![caption](page.html) (docs/format.md): the page, embedded as a data: URI by
+// webexport.mdimg, runs in a sandboxed frame, in an origin of its own. The twin of
+// static/js/render.js applyInteractives.
+function qbInter(h){return h.replace(/<img\b([^>]*)>/g,function(m,a){
+  var s=/\ssrc="([^"]*)"/.exec(a);if(!s||!(/^data:text\/html/i.test(s[1])||/^[^?#]+\.html?([?#].*)?$/i.test(s[1])))return m;
+  var al=(/\salt="([^"]*)"/.exec(a)||[])[1]||'',st=(/\sstyle="([^"]*)"/.exec(a)||[])[1]||'';
+  var cap=al?'<span class="qb-int-cap">'+al+'</span>':'';
+  if(!/^data:/i.test(s[1]))return '<span class="qb-interactive qb-int-missing">Interactive figure: '+(al||s[1])+' (not found when this page was made)</span>';
+  return '<span class="qb-interactive"><iframe sandbox="allow-scripts allow-popups" loading="lazy" src="'+s[1]+'" title="'+(al||'interactive figure')+'"'+(st?' style="'+st+'"':'')+'></iframe>'+cap+'</span>';});}
+// Every code fence (```mathematica, ```python …) becomes a block that folds like an
+// example: a caption with its language closes it, a "Cd" line opens it. An @code
+// around it gives a name and `collapsed` (webexport._prose_div's .qv-codeblk).
+function qvCodes(root){
+  var LANG={mathematica:'Mathematica',python:'Python',javascript:'JavaScript',js:'JavaScript',
+    latex:'LaTeX',tex:'TeX',bash:'Bash',sh:'Shell',matlab:'MATLAB',julia:'Julia',cpp:'C++',c:'C'};
+  root.querySelectorAll('pre>code[class*="language-"]').forEach(function(code){
+    var pre=code.parentNode;
+    if(pre.closest('.qv-env-code')) return;
+    var lang=(code.className.match(/language-(\S+)/)||[])[1]||'';
+    if(lang==='yaml') return;
+    var word=LANG[lang.toLowerCase()]||(lang.charAt(0).toUpperCase()+lang.slice(1));
+    var host=pre.closest('.qv-codeblk'), name=host?host.getAttribute('data-name')||'':'';
+    var title=word+(name?' ('+name+')':'');
+    var env=document.createElement('div');
+    env.className='qv-env qv-env-code qv-fold-ok'+(host&&host.hasAttribute('data-collapsed')?' qv-closed':'');
+    var body=document.createElement('div'); body.className='qv-env-body';
+    var cap=document.createElement('div'); cap.className='qv-code-cap';
+    cap.innerHTML='<span class="qv-lead" role="button" tabindex="0" title="Close">'+rmd(title,true)+'</span>';
+    var shut=document.createElement('div'); shut.className='qv-env-shut';
+    shut.setAttribute('role','button'); shut.tabIndex=0; shut.title='Open'; shut.setAttribute('data-mark','Cd');
+    shut.innerHTML=rmd(word+' code'+(name?' ('+name+')':'')+'…',true);
+    pre.parentNode.insertBefore(env,pre);
+    body.appendChild(cap); body.appendChild(pre); env.appendChild(body); env.appendChild(shut);
+  });
+}
+function qvEnvs(root){
+  qvCodes(root);
+  root.querySelectorAll('[data-lead]').forEach(function(el){
+    var fold=el.parentNode.classList.contains('qv-fold-ok');
+    var lead='<span class="qv-lead"'+(fold?' role="button" tabindex="0" title="Close"':'')+'>'
+      +rmd(el.getAttribute('data-lead'),true)+'</span>';
+    el.innerHTML=el.innerHTML.replace('zzqvleadzz',function(){return lead;});
+    el.removeAttribute('data-lead');
+  });
+}
+function qvEnvToggle(e){
+  if(!e.target.closest || e.target.closest('a')) return;
+  var t=e.target.closest('.qv-fold-ok>.qv-env-body .qv-lead, .qv-env-shut');
+  if(!t) return;
+  if(e.type==='keydown'){ if(e.key!=='Enter' && e.key!==' ') return; e.preventDefault(); }
+  t.closest('.qv-env').classList.toggle('qv-closed');
+}
+document.addEventListener('click',qvEnvToggle);
+document.addEventListener('keydown',qvEnvToggle);
+// A field the author marked `collapsed: true` (an answer not to be seen by accident) asks first.
+document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details[data-confirm]>summary');
+  if(!s||s.parentNode.open) return;
+  if(!window.confirm('This will reveal the '+s.parentNode.getAttribute('data-confirm')+'. Open?')) e.preventDefault();
+},true);
+
+document.querySelectorAll('[data-md]').forEach(function(el){
+  el.innerHTML=rmd(el.getAttribute('data-md'), el.hasAttribute('data-inline'));
+  el.removeAttribute('data-md');
+});
+qvEnvs(document);
+// a [[ref]] into a collapsed <details> or block won't scroll to — open its ancestors
+document.querySelectorAll('a.qref[href^="#"]').forEach(function(a){
+  a.addEventListener('click',function(){
+    var t=document.getElementById(a.getAttribute('href').slice(1));
+    while(t){ if(t.tagName==='DETAILS') t.open=true; if(t.classList) t.classList.remove('qv-closed'); t=t.parentElement; }
+  });
+});
+</script>
+</body></html>
