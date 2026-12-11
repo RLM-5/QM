@@ -1,0 +1,408 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<title>AQM L5: handout</title>
+<script src="https://cdn.jsdelivr.net/npm/markdown-it@13.0.2/dist/markdown-it.min.js"></script>
+<script>window.MathJax={loader:{load:['[tex]/physics']},tex:{packages:{'[+]':['physics']},inlineMath:[['$','$']],displayMath:[['$$','$$']],macros:{"Pf": "\\operatorname{Pf}", "Lim": "\\operatorname{Lim}", "one": "\\mathbb{1}", "der": ["\\frac{\\partial #1}{\\partial #2}", 2], "deri": ["\\left.\\frac{\\partial #1}{\\partial #2}\\right|_{#3}", 3], "mtwo": ["\\left(\\begin{smallmatrix} #1 & #2 \\\\ #3 & #4 \\end{smallmatrix}\\right)", 4], "vtwo": ["\\left(\\begin{smallmatrix} #1 \\\\ #2 \\end{smallmatrix}\\right)", 2], "vthree": ["\\left(\\begin{smallmatrix} #1 \\\\ #2 \\\\ #3 \\end{smallmatrix}\\right)", 3], "Mtwo": ["\\left(\\begin{matrix} #1 & #2 \\\\ #3 & #4 \\end{matrix}\\right)", 4], "Vtwo": ["\\left(\\begin{matrix} #1 \\\\ #2 \\end{matrix}\\right)", 2], "Vthree": ["\\left(\\begin{matrix} #1 \\\\ #2 \\\\ #3 \\end{matrix}\\right)", 3], "nnn": "\\mathsf{n}", "ii": "\\mathsf{i}", "mm": "\\mathsf{m}", "Id": ["\\mathbb{1}_{#1\\times #1}", 1], "Idtwo": "\\mathbb{1}_{2\\times 2}", "Idmap": "\\mathrm{Id}", "CA": "\\mathcal{A}", "CB": "\\mathcal{B}", "CD": "\\mathcal{D}", "CE": "\\mathcal{E}", "CF": "\\mathcal{F}", "CG": "\\mathcal{G}", "CH": "\\mathcal{H}", "CI": "\\mathcal{I}", "CJ": "\\mathcal{J}", "CK": "\\mathcal{K}", "CL": "\\mathcal{L}", "CM": "\\mathcal{M}", "CN": "\\mathcal{N}", "CO": "\\mathcal{O}", "CP": "\\mathcal{P}", "CQ": "\\mathcal{Q}", "CR": "\\mathcal{R}", "CS": "\\mathcal{S}", "CT": "\\mathcal{T}", "CU": "\\mathcal{U}", "CV": "\\mathcal{V}", "CW": "\\mathcal{W}", "CY": "\\mathcal{Y}", "CZ": "\\mathcal{Z}", "Cent": "\\mathord{\\mathcal{Z}\\mkern-10.5mu\\rule[0.3em]{0.45em}{0.05em}\\mkern2.5mu}", "CC": "\\mathbb{C}", "mathds": "\\mathbb", "FF": "\\mathbb{F}", "RR": "\\mathbb{R}", "QQ": "\\mathbb{Q}", "ZZ": "\\mathbb{Z}", "NN": "\\mathbb{N}", "Ch": "\\mathfrak{C}", "smith": "s", "csmith": "\\bar s", "GL": "\\mathsf{GL}", "Gl": "\\mathsf{GL}", "SL": "\\mathsf{SL}", "Sl": "\\mathsf{SL}", "SO": "\\mathsf{SO}", "SU": "\\mathsf{SU}", "PSU": "\\mathsf{PSU}", "U": "\\mathsf{U}", "Sp": "\\mathsf{Sp}", "USp": "\\mathsf{USp}", "Spin": "\\mathsf{Spin}", "groupO": "\\mathsf{O}", "groupG": "\\mathsf{G}", "algg": "\\mathfrak{g}", "ag": "\\mathfrak{g}", "gl": "\\mathfrak{gl}", "sl": "\\mathfrak{sl}", "su": "\\mathfrak{su}", "au": "\\mathfrak{u}", "psu": "\\mathfrak{psu}", "so": "\\mathfrak{so}", "ao": "\\mathfrak{o}", "sp": "\\mathfrak{sp}", "e": "\\epsilon", "bm": "\\boldsymbol", "vev": ["\\expval{#1}", 1], "omicron": "o", "spup": "\\uparrow", "spdown": "\\downarrow", "D": "\\mathrm{D}", "sh": "\\D", "Par": "\\mathsf{P}", "Tran": "\\mathsf{T}", "Ant": "\\mathsf{S}", "Resc": "\\mathsf{R}", "encircled": ["\\enclose{circle}{#1}", 1]},tags:'ams'},options:{skipHtmlTags:['script','noscript','style','textarea','pre']}};</script>
+<script>// LaTeX's subequations for MathJax: no MathJax release has it (checked up to
+// 4.1.3), so this small TeX package adds it. Loaded as a classic script after
+// the page's MathJax config and before MathJax itself; webexport.py inlines the
+// same file into exported HTML, so the app and the exports number alike.
+//
+//   \begin{subequations}\begin{align} a\\ b \end{align}\end{subequations}
+//
+// takes one equation number N and tags the rows (Na), (Nb), …; a \label on a
+// row refers to its own tag; the next equation after the block is N+1.
+//
+// A pre-filter turns \begin/\end{subequations} into two commands that run in
+// order while the formula is parsed: the first steps the counter once and
+// makes the tags format as N plus a letter, the second puts the counter back
+// to N. Pre-filters run for every formula, also for Editor 3's direct
+// tex2chtml / tex2mml calls, so its own numbering pass (e3/math.js) agrees.
+(function () {
+  const MJ = window.MathJax = window.MathJax || {};
+  MJ.startup = MJ.startup || {};
+  const previousReady = MJ.startup.ready;
+
+  const letters = (n) => {
+    let s = '';
+    for (let k = n; k > 0; k = Math.floor((k - 1) / 26)) s = String.fromCharCode(97 + (k - 1) % 26) + s;
+    return s;
+  };
+
+  function end(tags) {
+    const sub = tags.qbSubeq;
+    if (!sub) return;
+    tags.counter = sub.parent;
+    delete tags.formatNumber; // back to the prototype's
+    tags.qbSubeq = null;
+  }
+
+  function define() {
+    const { Configuration } = MathJax._.input.tex.Configuration;
+    const { CommandMap } = MathJax._.input.tex.SymbolMap;
+    new CommandMap('qb-subequations', {
+      qbSubeqBegin: 'SubeqBegin',
+      qbSubeqEnd: 'SubeqEnd',
+    }, {
+      SubeqBegin(parser) {
+        const tags = parser.tags;
+        if (tags.qbSubeq) return; // nested: LaTeX forbids it; ignore
+        tags.counter++;
+        const sub = tags.qbSubeq = { parent: tags.counter, base: tags.counter };
+        const format = Object.getPrototypeOf(tags).formatNumber;
+        tags.formatNumber = function (n) {
+          return format.call(this, sub.parent) + letters(n - sub.base);
+        };
+      },
+      SubeqEnd(parser) { end(parser.tags); },
+    });
+    const rewrite = ({ math, data }) => {
+      end(data.tags); // a formula that failed mid-block must not leak its state
+      if (math.math.indexOf('subequations') < 0) return;
+      math.math = math.math
+        .replace(/\\begin\s*\{subequations\}/g, '\\qbSubeqBegin ')
+        .replace(/\\end\s*\{subequations\}/g, '\\qbSubeqEnd ');
+    };
+    Configuration.create('qbsubequations', {
+      handler: { macro: ['qb-subequations'] },
+      preprocessors: [[rewrite, 1]],
+    });
+    const tex = MathJax.config.tex = MathJax.config.tex || {};
+    if (Array.isArray(tex.packages)) tex.packages.push('qbsubequations');
+    else if (tex.packages && Array.isArray(tex.packages['[+]'])) tex.packages['[+]'].push('qbsubequations');
+    else if (tex.packages) tex.packages['[+]'] = ['qbsubequations'];
+    else tex.packages = { '[+]': ['qbsubequations'] };
+  }
+
+  MJ.startup.ready = function () {
+    try { define(); } catch (e) { console.error('subequations for MathJax:', e); }
+    if (previousReady) previousReady();
+    else MathJax.startup.defaultReady();
+  };
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js" id="MathJax-script"></script>
+<style>/* The reading look, shared by Editor 3 and the HTML exports (docs/web-app/theme.md).
+   Only variables live here: change the look by changing a value, or pick a preset in
+   presets/ (it overrides some of these) through settings.json or Editor 3's Show menu. */
+:root {
+  --read-font: "Iowan Old Style", "Palatino Linotype", Georgia, serif;  /* prose; math follows its x-height */
+  --read-size: 16px;
+  --read-leading: 1.6;
+  --read-fg: #22262b;
+  --read-hyphens: manual;           /* auto: hyphenate (lang="en") */
+  --e3-width: 1160px;               /* Editor 3: the text area, margins included (the pane narrows it;
+                                       its right-edge handle drags it, kept per computer) */
+  --read-measure: none;             /* Editor 3: the longest prose line (none: the text area's) */
+  --read-display-extra: 0px;        /* Editor 3: how far a display formula may run past the prose */
+  --read-page-width: 860px;         /* HTML exports: the text column, padding included */
+  --read-h1: 1.35em;                /* Editor 3's headings, relative to the text */
+  --read-h2: 1.2em;
+  --read-h3: 1.1em;
+}
+
+/* Chat-like: the Claude panel's feel — sans, smaller, tighter, ~70 characters a line. */
+:root {
+  --read-font: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --read-size: 15px;
+  --read-leading: 1.5;
+  --read-measure: 600px;
+  --e3-width: 900px;
+  --read-display-extra: 180px;
+  --read-page-width: 680px;
+}
+</style>
+<style>
+ body{font-family:var(--read-font);font-size:var(--read-size);line-height:var(--read-leading);hyphens:var(--read-hyphens);max-width:var(--read-page-width);margin:22px auto;padding:0 18px;color:#22262b}
+ details.qv-sec{margin:6px 0}
+ details.qv-sec>summary{font-family:system-ui,sans-serif;font-weight:600;cursor:pointer;
+   border-bottom:1px solid #dcdfd9;padding:3px 0;list-style:none}
+ details.qv-sec>summary::before{content:"\25B8 ";color:#6b7178}
+ details.qv-sec[open]>summary::before{content:"\25BE "}
+ details.qv-sec[data-d="1"]>summary{font-size:1.35em;font-weight:700;border-bottom:2px solid #b8beb3}
+ details.qv-sec[data-d="2"]>summary{font-size:1.18em}
+ details.qv-sec[data-d="3"]>summary{font-size:1.05em;border-bottom-color:#eceee9}
+ details.qv-sec[data-d="4"]>summary,details.qv-sec[data-d="5"]>summary,details.qv-sec[data-d="6"]>summary{font-size:1em;font-weight:500;font-style:italic;border-bottom:0}
+ details.qv-sec>div.qv-secbody{padding-left:20px;border-left:3px solid #e3e6df;margin-left:4px}
+ .qv-preamble{background:#e4ede9;border-radius:5px;padding:8px 12px;margin:8px 0 12px;font-size:.95em}
+ .qv-intro{margin:4px 0 8px;font-style:italic}
+ ol.qv-list{padding-left:26px}
+ ol.qv-sublist{list-style:none;counter-reset:qvsub;padding-left:26px;margin:6px 0}
+ ol.qv-sublist>li{margin:5px 0;counter-increment:qvsub;position:relative}
+ ol.qv-sublist>li::before{content:"(" counter(qvsub,lower-alpha) ")";
+   position:absolute;left:-24px;font-family:system-ui,sans-serif;color:#4a5058}
+ .qv-prose{margin:6px 0}
+ .qv-gtext{margin:8px 0}
+ table{border-collapse:collapse;margin:10px auto;font-size:.95em}
+ th,td{border:1px solid #d6d9d2;padding:3px 9px;text-align:left;vertical-align:top}
+ th{background:#f3f4f0}
+ .qv-conclusion{border-top:1px solid #dcdfd9;padding-top:8px;margin-top:12px}
+ .qv-fold{margin:8px 0 12px}.qv-fold>summary{cursor:pointer}
+
+ .qv-env{--qc:#a2a8b1;margin:10px 0;padding:1px 0 1px 12px;border-left:3px solid var(--qc)}
+ .qv-env-theorem{--qc:#7d9a94}.qv-env-lemma{--qc:#93aaa5}.qv-env-definition{--qc:#a2a8b1}
+ .qv-env-example{--qc:#bfae86}.qv-env-proof{--qc:#9aa3b8}.qv-env-remark{--qc:#a9b6a2}
+ .qv-env-comment{--qc:#c9ac7c}.qv-env-code{--qc:#8fa98a}
+ .qv-code-cap{font:600 11px/1.6 system-ui,sans-serif;color:#7a8087;margin:0 0 2px}
+ .qv-env-code pre{margin:0;overflow-x:auto}
+ .qv-env-proof{margin:8px 0 12px}
+ .qv-env-remark,.qv-env-comment{color:#4a4a4a;font-size:.95em}
+ .qv-env-body>:first-child{margin-top:0}.qv-env-body>:last-child{margin-bottom:0}
+ .qv-fold-ok .qv-lead{cursor:pointer;border-bottom:1px dotted transparent}
+ .qv-fold-ok .qv-lead:hover,.qv-fold-ok .qv-lead:focus{border-bottom-color:var(--qc);outline:none}
+ .qv-env-shut{display:none;cursor:pointer;font-style:italic;color:#7a8087}
+ .qv-env-shut:hover,.qv-env-shut:focus{color:#22262b;outline:none}
+ .qv-env-shut::before{content:attr(data-mark);display:inline-block;min-width:13px;text-align:center;
+   font:normal 600 10px/15px system-ui,sans-serif;color:#fff;background:var(--qc);border-radius:3px;
+   padding:0 3px;margin-right:8px;vertical-align:1px}
+ .qv-closed>.qv-env-body{display:none}.qv-closed>.qv-env-shut{display:block}
+ @media print{.qv-closed>.qv-env-body{display:block}.qv-closed>.qv-env-shut{display:none}}
+ .qb-interactive{display:block;margin:14px 0;text-align:center}
+ .qb-interactive iframe{display:block;width:100%;height:560px;max-width:100%;border:1px solid #d6d9de;border-radius:4px;background:#fff;box-sizing:border-box}
+ .qb-int-cap{display:block;margin-top:4px;font-size:.92em;color:#5a605a}
+ .qb-int-missing{color:#8f2f26;font-style:italic}
+ .dim{color:#9aa0a6}
+ .qv-appendix{margin-top:56px;padding-top:6px;border-top:2px solid #dcdfd9;break-before:page;page-break-before:always}
+ .qv-references{margin-top:48px;padding-top:6px;border-top:2px solid #dcdfd9}
+ .qv-references ul{list-style:none;padding-left:0}
+ .qv-references li{margin:.45em 0;padding-left:1.6em;text-indent:-1.6em}
+ .qv-newpage{break-before:page;page-break-before:always}
+ .qv-ans{margin:14px 0 4px}.qv-ans-sub{margin:6px 0 4px 22px}
+ .qv-ans-n{font-family:system-ui,sans-serif;font-weight:700}
+ .qv-ans-n a{color:inherit;text-decoration:none}
+ .qv-ans-t{font-family:system-ui,sans-serif;font-weight:600;color:#3d6b64;font-size:.9em}
+ .qv-ans-part>div{margin:2px 0 6px}
+ .qv-q{margin:9px 0}
+ .qv-sol{margin:4px 0 0 2px;font-size:.93em}
+ .qv-sol>summary{cursor:pointer;color:#3d6b64;font-family:system-ui,sans-serif}
+ .qv-answer-d>summary{color:#2f7a4f}
+ .choice-row{display:flex;gap:8px;padding:2px 0}
+ .choice-row.correct{background:#eaf5ee;border-radius:4px}
+ .choice-mark{width:16px;flex-shrink:0}
+ img{max-width:260px;height:auto;background:#fff;border-radius:4px;vertical-align:middle}
+ p>img:only-child{display:block;margin:14px auto;width:60%;max-width:100%}
+ a.qref{color:#3d6b64;text-decoration:none;border-bottom:1px solid #cfe0da}
+ a.qref:hover{border-bottom-color:#3d6b64;background:#e4ede9}
+ .qref-broken{color:#b23b3b;border-bottom:1px dotted #b23b3b;cursor:help}
+ :target{background:#fff6d8;border-radius:4px}
+</style></head><body>
+<details class="qv-sec" data-d="1" open id="AQM-2026-L5-handout"><summary>L5 handout</summary><div class="qv-secbody"><details class="qv-sec" data-d="2" open id="AQM-2026-L5-handout-quiz"><summary>Warm-up: partial waves</summary><div class="qv-secbody"><div class="qv-gtext" data-md="A particle of mass $m$ and energy $E=\hbar^2k^2/2m$, incident along $z$, is scattered by a spherically symmetric potential $V(r)$. The notation is that of Sakurai and Napolitano, chapter 6 ([Sakurai and Napolitano 2011](#bib-sakurai2011 &quot;Sakurai, J. J. and Napolitano, J. (2011). Modern Quantum Mechanics. Addison-Wesley, Boston.&quot;))."></div><ol class="qv-list" start="1"><li class="qv-q" id="AQM-2026-L5-handout-quiz-1"><div class="qv-stmt" data-md="$$
+\psi=\sum_{l=0}^\infty(2l+1)\,i^lA_l(r)\,P_l(\cos\theta)\,,\qquad
+u_l''+\Bigl[k^2-\frac{l(l+1)}{r^2}-\frac{2m}{\hbar^2}V(r)\Bigr]u_l=0\,,\quad u_l=rA_l\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-1a" id="AQM-2026-L5-handout-quiz-1a"><div class="qv-stmt" data-md="What is the expansion of $\psi$ called? Why does it contain only the Legendre polynomials $P_l(\cos\theta)$, and not all spherical harmonics $Y_l^m$?"></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-1b" id="AQM-2026-L5-handout-quiz-1b"><div class="qv-stmt" data-md="What kind of equation is the equation for $u_l$? What is the term $l(l+1)/r^2$ called, and what condition holds at $r=0$?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The partial-wave expansion. The incident wave $e^{ikz}$ and the potential are symmetric about the $z$-axis, so $\psi$ does not depend on $\phi$: only $m=0$ appears, and $Y_l^0\propto P_l(\cos\theta)$."></div></li><li><div data-md="A one-dimensional Schrödinger equation on the half-line $r>0$, one for each $l$, with the effective potential $V+\hbar^2l(l+1)/2mr^2$. The term $l(l+1)/r^2$ is the centrifugal barrier. At the origin $u_l(0)=0$, so that $A_l$ stays finite: a wall at $r=0$."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L5-handout-quiz-2"><div class="qv-stmt" data-md="$$
+j_0(x)=\frac{\sin x}{x}\,,\qquad n_0(x)=-\frac{\cos x}{x}\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-2a" id="AQM-2026-L5-handout-quiz-2a"><div class="qv-stmt" data-md="How are the functions $j_l$ and $n_l$ called, and which equation do $j_l(kr)$ and $n_l(kr)$ solve?"></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-2b" id="AQM-2026-L5-handout-quiz-2b"><div class="qv-stmt" data-md="Show that $r\,j_0(kr)$ and $r\,n_0(kr)$ solve the equation for $u_0$ with $V=0$. Which of them can describe a free particle everywhere, and why can the other one appear only outside a potential?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="The spherical Bessel and Neumann functions. They are the two independent solutions of the radial equation of [[AQM-2026-L5-handout-quiz-1|question 1]] with $V=0$ (the free radial equation)."></div></li><li><div data-md="$u=\sin kr/k$ and $u=-\cos kr/k$ both satisfy $u''+k^2u=0$. Only $j_0$ satisfies $u_0(0)=0$ and describes a free particle everywhere; $n_0$ is singular at $r=0$. Outside a potential the point $r=0$ is excluded, so both are allowed there."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L5-handout-quiz-3"><div class="qv-stmt" data-md="$$
+e^{ikz}=\sum_{l=0}^\infty(2l+1)\,i^l\,j_l(kr)\,P_l(\cos\theta)\,,\qquad j_l(x)\simeq\frac{\sin(x-l\pi/2)}{x}\quad(x\gg l)\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-3a" id="AQM-2026-L5-handout-quiz-3a"><div class="qv-stmt" data-md="Write each term of the sum, far away, as a combination of the spherical waves $e^{ikr}/r$ and $e^{-ikr}/r$."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-3b" id="AQM-2026-L5-handout-quiz-3b"><div class="qv-stmt" data-md="When a potential is present, which of the two waves can change, and why?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="$$
+(2l+1)\,i^l\,j_l(kr)\simeq\frac{2l+1}{2ikr}\bigl[e^{ikr}-(-1)^le^{-ikr}\bigr]\,:
+$$
+an outgoing and an incoming spherical wave, with equal weights."></div></li><li><div data-md="Only the outgoing one. The incoming wave is fixed by the incident beam, and the scattered wave $f\,e^{ikr}/r$ is purely outgoing. In each partial wave the outgoing part is multiplied by a factor $S_l$."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L5-handout-quiz-4"><div class="qv-stmt" data-md="$$
+f(\theta)=\sum_{l=0}^\infty(2l+1)\,f_l\,P_l(\cos\theta)\,,\qquad
+f_l=\frac{e^{i\delta_l}\sin\delta_l}{k}\,,\qquad
+\sigma_{\rm tot}=\frac{4\pi}{k^2}\sum_{l=0}^\infty(2l+1)\sin^2\delta_l\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-4a" id="AQM-2026-L5-handout-quiz-4a"><div class="qv-stmt" data-md="How are $f_l$ and $\delta_l$ called? Why is $\delta_l$ real?"></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-4b" id="AQM-2026-L5-handout-quiz-4b"><div class="qv-stmt" data-md="What is the largest possible contribution of a single partial wave to $\sigma_{\rm tot}$, and for which $\delta_l$?"></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="$f_l$ is the partial-wave amplitude, $\delta_l$ the phase shift. For a real potential no flux is lost, and since $l$ is conserved, the outgoing flux equals the incoming one in each partial wave separately: $|S_l|=|1+2ikf_l|=1$, so $S_l=e^{2i\delta_l}$ with $\delta_l$ real."></div></li><li><div data-md="$4\pi(2l+1)/k^2$, for $\delta_l=\pi/2$ (the unitarity limit)."></div></li></ol></details></li><li class="qv-q" id="AQM-2026-L5-handout-quiz-5"><div class="qv-stmt" data-md="A classical particle with momentum $p=\hbar k$ and angular momentum $\hbar l$ passes the centre at the distance $b=l/k$."></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-5a" id="AQM-2026-L5-handout-quiz-5a"><div class="qv-stmt" data-md="Which partial waves are scattered by a potential of range $R$?"></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-quiz-5b" id="AQM-2026-L5-handout-quiz-5b"><div class="qv-stmt" data-md="Estimate the number of partial waves for thermal neutrons ($\lambda=1.8$ Å) on a nucleus with $R\approx5$ fm, and for $800$ MeV protons ($k\approx7.1$ fm$^{-1}$) on $^{40}$Ca, $R\approx4$ fm."></div></li></ol><details class="qv-sol qv-answer-d" data-confirm="answers"><summary>Answers</summary><ol class="qv-sublist" type="a"><li><div data-md="Those that reach it, $b\lesssim R$: $l\lesssim kR$."></div></li><li><div data-md="Neutrons: $k=2\pi/\lambda\approx3.5$ Å$^{-1}=3.5\times10^{-5}$ fm$^{-1}$, $kR\approx2\times10^{-4}$: only $l=0$. Protons: $kR\approx28$: about thirty partial waves."></div></li></ol></details></li></ol></div></details><details class="qv-sec" data-d="2" open id="AQM-2026-L5-handout-problems"><summary>Problems</summary><div class="qv-secbody"><div class="qv-gtext" data-md="The problems below are based on U. Tengblad's collection of problems for this course. Formulae you may use:
+
+- First Born approximation, with $\mathbf q=\mathbf k-\mathbf k'$, $q=2k\sin\frac\theta2$:
+$$
+f^{(1)}(\theta)=-\frac{1}{4\pi}\,\frac{2m}{\hbar^2}\int d^3x\,e^{i\mathbf q\cdot\mathbf x}\,V(\mathbf x)
+=-\frac{2m}{\hbar^2}\,\frac1q\int_0^\infty r\,V(r)\sin qr\,dr\,.
+$$
+- Partial waves: the formulas of [[AQM-2026-L5-handout-quiz-4|quiz-question 4]], and $f_l\simeq\delta_l/k$ for $|\delta_l|\ll1$. Outside a potential of range $R$,
+$$
+A_l(r)=e^{i\delta_l}\bigl[\cos\delta_l\,j_l(kr)-\sin\delta_l\,n_l(kr)\bigr]\qquad(r>R)\,.
+$$
+- Spherical Bessel functions: $j_1(x)=\frac{\sin x}{x^2}-\frac{\cos x}{x}$, $n_1(x)=-\frac{\cos x}{x^2}-\frac{\sin x}{x}$, and for $x\ll1$
+$$
+j_l(x)\simeq\frac{x^l}{(2l+1)!!}\,,\qquad n_l(x)\simeq-\frac{(2l-1)!!}{x^{l+1}}\,,\qquad(2l+1)!!=1\cdot3\cdots(2l+1)\,,\quad(-1)!!=1\,.
+$$
+- Plane wave and addition theorem:
+$$
+e^{i\mathbf k\cdot\mathbf x}=\sum_l(2l+1)\,i^l\,j_l(kr)\,P_l(\hat{\mathbf k}\cdot\hat{\mathbf x})\,,\qquad
+P_l(\hat{\mathbf k}\cdot\hat{\mathbf x})=\frac{4\pi}{2l+1}\sum_{m=-l}^lY_l^m(\hat{\mathbf k})\,Y_l^{m*}(\hat{\mathbf x})\,.
+$$
+- Orthonormality of the spherical harmonics:
+$$
+\int d\Omega\,Y_l^{m*}(\hat{\mathbf x})\,Y_{l'}^{m'}(\hat{\mathbf x})=\delta_{ll'}\,\delta_{mm'}\,.
+$$
+- Addition theorem for spherical Bessel functions (Gegenbauer), and its case $|\mathbf x|=|\mathbf y|=r$ at the angle $\theta$, where $k|\mathbf x-\mathbf y|=qr$ with $q=2k\sin\frac\theta2$:
+$$
+j_0\bigl(k|\mathbf x-\mathbf y|\bigr)=\sum_l(2l+1)\,j_l(k|\mathbf x|)\,j_l(k|\mathbf y|)\,P_l(\hat{\mathbf x}\cdot\hat{\mathbf y})\,,
+$$
+- Fourier transform of the Coulomb potential: $\displaystyle\int d^3y\,\frac{e^{i\mathbf q\cdot\mathbf y}}{|\mathbf y|}=\frac{4\pi}{q^2}$."></div><ol class="qv-list" start="1"><li class="qv-q" id="AQM-2026-L5-handout-8"><div class="qv-stmt" data-md="(Based on Tengblad 8.) Consider scattering of particles of mass $m$ and energy $E=\hbar^2k^2/2m$ on a spherically symmetric $\delta$-shell potential,
+$$
+V(r)=A\,\delta(r-R)\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-8a" id="AQM-2026-L5-handout-8a"><div class="qv-stmt" data-md="Calculate the differential scattering cross section in the Born approximation.
+
+*Hint:* use the radial form of $f^{(1)}$; the $\delta$ function does the integral."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-8a2" id="AQM-2026-L5-handout-8a2"><div class="qv-stmt" data-md="At low energy, $kR\ll1$, show that the differential cross section of [[AQM-2026-L5-handout-8a|part (a)]] has the form
+$$
+\frac{d\sigma}{d\Omega}\simeq\mathcal A(k)+\mathcal B(k)\cos\theta\,,
+$$
+and find $\mathcal A$ and $\mathcal B$ to order $(kR)^2$. Which partial waves produce the $\cos\theta$ term?
+
+*Hint:* $\frac{\sin x}{x}=1-\frac{x^2}{6}+\ldots$ and $q^2=2k^2(1-\cos\theta)$. For the last question, expand $|f_0+3f_1\cos\theta|^2$."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-8b" id="AQM-2026-L5-handout-8b"><div class="qv-stmt" data-md="The partial-wave amplitudes in the Born approximation can be obtained from the relation
+$$
+f_l^{(1)}=-\frac{2m}{\hbar^2}\int_0^\infty j_l^2(kr)\,V(r)\,r^2\,dr\,,
+$$
+where $j_l(kr)$ is a spherical Bessel function. Use this to show that $\delta_l\sim k^{2l+1}$ when $kR\ll1$. Write down the scattering length and the scattering volume.
+
+*Hint:* at low energy the scattering length $a$ and the scattering volume $a_1$ are defined by $\delta_0\simeq-ka$ and $\delta_1\simeq-a_1k^3$."></div></li></ol></li><li class="qv-q" id="AQM-2026-L5-handout-7"><div class="qv-stmt" data-md="(Based on Tengblad 7.) For a spherically symmetric potential the scattering amplitude can be written in the form
+$$
+f(\theta)=\sum_{l=0}^{\infty}(2l+1)\,f_l\,P_l(\cos\theta)\,.
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-7a" id="AQM-2026-L5-handout-7a"><div class="qv-stmt" data-md="Show that the partial-wave amplitudes $f_l$ in the Born approximation are given by
+$$
+f_l^{(1)}=-\frac{2m}{\hbar^2}\int_0^\infty j_l^2(kr)\,V(r)\,r^2\,dr\,.
+$$
+*Hint:* seek the expansion of $f^{(1)}(\theta)$ in terms of Legendre polynomials by using the partial-wave expansions of $e^{i\mathbf k\cdot\mathbf x}$ and $e^{-i\mathbf k'\cdot\mathbf x}$, and use the addition theorem. The integral over the directions of $\mathbf x$ then reduces to the orthonormality of the $Y_l^m$, and $\hat{\mathbf k}\cdot\hat{\mathbf k}'=\cos\theta$."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-7b" id="AQM-2026-L5-handout-7b"><div class="qv-stmt" data-md="Show that within the validity of the first Born approximation the phase shifts are
+$$
+\delta_l\simeq-\frac{2mk}{\hbar^2}\int_0^\infty j_l^2(kr)\,V(r)\,r^2\,dr\,.
+$$
+For a potential of range $R$, show that at low energy, $kR\ll1$, they have the threshold behaviour $\delta_l\propto(kR)^{2l+1}$. Which partial waves matter at low energy?
+
+*Hint:* the first Born approximation is first order in $V$, so the phase shifts are small. For $kR\ll1$, only $kr\le kR$ enters the integral."></div></li></ol></li><li class="qv-q" id="AQM-2026-L5-handout-9"><div class="qv-stmt" data-md="(Based on Tengblad 9.) Consider scattering on a hard sphere,
+$$
+V(r)=\begin{cases}\infty\,, &amp; r&lt;R\,,\\ 0\,, &amp; r>R\,.\end{cases}
+$$"></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-9a" id="AQM-2026-L5-handout-9a"><div class="qv-stmt" data-md="Calculate an expression for the phase shifts $\delta_l$ and show that
+$$
+\sigma_{\rm tot}=\frac{4\pi}{k^2}\sum_{l=0}^\infty(2l+1)\,\frac{j_l^2(kR)}{j_l^2(kR)+n_l^2(kR)}\,,
+$$
+where $j_l$ and $n_l$ are the spherical Bessel and Neumann functions.
+
+*Hint:* the particle cannot enter the sphere, so the wave function vanishes at $r=R$. Then $\sin^2\delta=\tan^2\delta/(1+\tan^2\delta)$."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-9b" id="AQM-2026-L5-handout-9b"><div class="qv-stmt" data-md="Define the concept of scattering length and give the scattering length for a hard sphere."></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-9c" id="AQM-2026-L5-handout-9c"><div class="qv-stmt" data-md="Go beyond the limit $k\to0$: find $\sigma_{\rm tot}$ and $d\sigma/d\Omega$ to order $(kR)^2$ relative to the leading term. Which partial waves contribute, and what is the angular distribution?
+
+*Hint:* keep $\delta_0$ exact and find $\delta_1$ from the small-$x$ forms of $j_1$ and $n_1$. Compare the orders of $(kR)$ in $|f_0|^2$, in the cross term of $f_0$ and $f_1$, and in $|f_1|^2$."></div></li></ol></li><li class="qv-q" id="AQM-2026-L5-handout-15"><div class="qv-stmt" data-md="(Based on Tengblad 15.) Suppose that the potential $V$ for the scattering of a fast electron of mass $m$ on an atom with atomic number $Z$ has the form (Gaussian units)
+$$
+V(\mathbf x,\mathbf x_1,\ldots,\mathbf x_Z)=-\frac{Ze^2}{|\mathbf x|}+\sum_{i=1}^{Z}\frac{e^2}{|\mathbf x-\mathbf x_i|}\,,
+$$
+where $\mathbf x$ is the position of the incident electron and $\mathbf x_i$ those of the atomic electrons."></div><ol class="qv-sublist" type="a"><li class="qv-q" data-qid="AQM-2026-L5-handout-15a" id="AQM-2026-L5-handout-15a"><div class="qv-stmt" data-md="Show that the differential cross section in the Born approximation for inelastic scattering on an atom in its ground state $\ket{0}$, leaving it in the excited state $\ket{n}$, is
+$$
+\frac{d\sigma}{d\Omega}(0\to n)=\frac{4m^2}{\hbar^4}\,\frac{(Ze^2)^2}{q^4}\,\frac{k'}{k}\,\bigl|F_n(\mathbf q)\bigr|^2,\qquad n\neq0\,,
+$$
+where $\mathbf q=\mathbf k-\mathbf k'$ and the form factor is
+$$
+F_n(\mathbf q)=\frac1Z\,\mel{n}{\sum_{i=1}^{Z}e^{i\mathbf q\cdot\mathbf x_i}}{0}\,.
+$$
+*Hint:* the Born amplitude for $\ket{\mathbf k}\ket{0}\to\ket{\mathbf k'}\ket{n}$ is the elastic one with $V$ replaced by $\mel{n}{V}{0}$, and $\frac{d\sigma}{d\Omega}=\frac{k'}{k}\,|f|^2$ (the scattered electron is slower). What does the nucleus term give for $n\neq0$?"></div></li><li class="qv-q" data-qid="AQM-2026-L5-handout-15b" id="AQM-2026-L5-handout-15b"><div class="qv-stmt" data-md="For elastic scattering ($n=0$, $k'=k$) the nucleus contributes as well. Show that
+$$
+\frac{d\sigma}{d\Omega}(0\to0)=\frac{4m^2(Ze^2)^2}{\hbar^4q^4}\,\bigl|1-F_0(\mathbf q)\bigr|^2.
+$$
+For hydrogen in its ground state, $\psi_{100}=e^{-r/a_0}/\sqrt{\pi a_0^3}$, compute $F_0(q)$ and the differential cross section, discuss the limits $qa_0\ll1$ and $qa_0\gg1$, and find the total elastic cross section for $ka_0\gg1$.
+
+*Hint:* $\int_0^\infty r\,e^{-br}\sin qr\,dr=\frac{2bq}{(b^2+q^2)^2}$, and at fixed $k$, $d\Omega=\frac{2\pi}{k^2}\,q\,dq$."></div></li></ol></li></ol></div></details></div></details><section class="qv-references"><h2>References</h2><ul><li id="bib-sakurai2011">Sakurai, J. J. and Napolitano, J. (2011). <em>Modern Quantum Mechanics</em>. Addison-Wesley, Boston.</li></ul></section>
+<script>
+var md=window.markdownit({html:false,breaks:false});
+// `--` en-dash, `---` em-dash outside maths and code (as static/js/render.js)
+md.core.ruler.push('qbdash', function (state) {
+  state.tokens.forEach(function (t) {
+    if (t.type !== 'inline' || !t.children) return;
+    t.children.forEach(function (c) {
+      if (c.type === 'text') c.content = c.content.replace(/(?<!-)---(?!-)/g, '\u2014').replace(/(?<![-<])--(?![->])/g, '\u2013');
+    });
+  });
+});
+// markdown-it's default validateLink allowlists only data:image/(gif|png|jpeg|webp) -
+// every bank figure is an SVG, so a bare data:image/svg+xml URI from _img_data_uri()
+// is silently rejected at parse time (the image never becomes an <img> tag at all) unless
+// this is relaxed. Safe here: these URIs are generated server-side from the bank's own
+// local files, not from untrusted input, and an <img>-rendered SVG can't execute scripts.
+md.validateLink=function(){return true;};
+var MS=/\$\$[\s\S]*?\$\$|\$(?:\\.|[^$\\])+?\$/g;
+// A free-standing < or & in math (e.g. -1<e^{i\varphi}...) must be HTML-
+// escaped before going back into an innerHTML string, or the browser's
+// HTML parser reads "<e..." as an opening tag and swallows text up to the
+// next > -- see static/js/render.js:escapeHtml for the same fix in the live editor.
+function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function shield(t,s){return (t||'').replace(MS,function(m){s.push(esc(m));return 'zzmjzz'+(s.length-1)+'zz';});}
+function restore(h,s){return h.replace(/zzmjzz(\d+)zz/g,function(_,i){return s[+i];});}
+// [[target|text]] is shielded from markdown-it as well (after the math): its | would split a table cell.
+function wshield(t,w){return t.replace(/\[\[(?:[^\]\n]|\](?!\]))*?\]\]/g,function(m){w.push(md.utils.escapeHtml(m));return 'zzwlzz'+(w.length-1)+'zz';});}
+function wrestore(h,w){return h.replace(/zzwlzz(\d+)zz/g,function(_,i){return w[+i];});}
+function imgAttrs(h){return h.replace(/(<img\b[^>]*?)\s*\/?>(\s*)\{([^}]*)\}/g,function(m,o,ws,a){var st='';var mw=/width\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);var mh=/height\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);var mal=/align\s*=\s*("[^"]*"|'[^']*'|\S+)/.exec(a);function unq(x){return x.replace(/^["']|["']$/g,'');}function px(x){x=unq(x);return /[%a-z]$/i.test(x)?x:x+'px';}if(mw)st+='width:'+px(mw[1])+';max-width:none;';if(mh)st+='height:'+px(mh[1])+';';if(mal){var al=unq(mal[1]).toLowerCase();if(al==='left'||al==='right'){st+='float:'+al+';margin:4px '+(al==='left'?'16px 8px 0':'0 8px 16px')+';';if(!mw)st+='max-width:50%;';}else if(al==='center'){st+='display:block;margin:14px auto;float:none;';}else if(al==='inline'){st+='display:inline;max-width:260px;width:auto;height:auto;margin:0 4px;float:none;';}}return st?o+' style="'+st+'">':o+'>';});}
+var REFS={"AQM-2026-L5-handout": {"href": "#AQM-2026-L5-handout", "text": "L5 handout"}, "AQM-2026-L5-handout-quiz": {"href": "#AQM-2026-L5-handout-quiz", "text": "Warm-up: partial waves"}, "AQM-2026-L5-handout-quiz-1": {"href": "#AQM-2026-L5-handout-quiz-1", "text": "1"}, "AQM-2026-L5-handout-quiz-1a": {"href": "#AQM-2026-L5-handout-quiz-1a", "text": "1(a)"}, "AQM-2026-L5-handout-quiz-1b": {"href": "#AQM-2026-L5-handout-quiz-1b", "text": "1(b)"}, "AQM-2026-L5-handout-quiz-2": {"href": "#AQM-2026-L5-handout-quiz-2", "text": "2"}, "AQM-2026-L5-handout-quiz-2a": {"href": "#AQM-2026-L5-handout-quiz-2a", "text": "2(a)"}, "AQM-2026-L5-handout-quiz-2b": {"href": "#AQM-2026-L5-handout-quiz-2b", "text": "2(b)"}, "AQM-2026-L5-handout-quiz-3": {"href": "#AQM-2026-L5-handout-quiz-3", "text": "3"}, "AQM-2026-L5-handout-quiz-3a": {"href": "#AQM-2026-L5-handout-quiz-3a", "text": "3(a)"}, "AQM-2026-L5-handout-quiz-3b": {"href": "#AQM-2026-L5-handout-quiz-3b", "text": "3(b)"}, "AQM-2026-L5-handout-quiz-4": {"href": "#AQM-2026-L5-handout-quiz-4", "text": "4"}, "AQM-2026-L5-handout-quiz-4a": {"href": "#AQM-2026-L5-handout-quiz-4a", "text": "4(a)"}, "AQM-2026-L5-handout-quiz-4b": {"href": "#AQM-2026-L5-handout-quiz-4b", "text": "4(b)"}, "AQM-2026-L5-handout-quiz-5": {"href": "#AQM-2026-L5-handout-quiz-5", "text": "5"}, "AQM-2026-L5-handout-quiz-5a": {"href": "#AQM-2026-L5-handout-quiz-5a", "text": "5(a)"}, "AQM-2026-L5-handout-quiz-5b": {"href": "#AQM-2026-L5-handout-quiz-5b", "text": "5(b)"}, "AQM-2026-L5-handout-problems": {"href": "#AQM-2026-L5-handout-problems", "text": "Problems"}, "AQM-2026-L5-handout-8": {"href": "#AQM-2026-L5-handout-8", "text": "6"}, "AQM-2026-L5-handout-8a": {"href": "#AQM-2026-L5-handout-8a", "text": "6(a)"}, "AQM-2026-L5-handout-8a2": {"href": "#AQM-2026-L5-handout-8a2", "text": "6(b)"}, "AQM-2026-L5-handout-8b": {"href": "#AQM-2026-L5-handout-8b", "text": "6(c)"}, "AQM-2026-L5-handout-7": {"href": "#AQM-2026-L5-handout-7", "text": "7"}, "AQM-2026-L5-handout-7a": {"href": "#AQM-2026-L5-handout-7a", "text": "7(a)"}, "AQM-2026-L5-handout-7b": {"href": "#AQM-2026-L5-handout-7b", "text": "7(b)"}, "AQM-2026-L5-handout-9": {"href": "#AQM-2026-L5-handout-9", "text": "8"}, "AQM-2026-L5-handout-9a": {"href": "#AQM-2026-L5-handout-9a", "text": "8(a)"}, "AQM-2026-L5-handout-9b": {"href": "#AQM-2026-L5-handout-9b", "text": "8(b)"}, "AQM-2026-L5-handout-9c": {"href": "#AQM-2026-L5-handout-9c", "text": "8(c)"}, "AQM-2026-L5-handout-15": {"href": "#AQM-2026-L5-handout-15", "text": "9"}, "AQM-2026-L5-handout-15a": {"href": "#AQM-2026-L5-handout-15a", "text": "9(a)"}, "AQM-2026-L5-handout-15b": {"href": "#AQM-2026-L5-handout-15b", "text": "9(b)"}, "(based on tengblad 8)": {"href": "#AQM-2026-L5-handout-8", "text": "6"}, "based-on-tengblad-8": {"href": "#AQM-2026-L5-handout-8", "text": "6"}, "(based on tengblad 7)": {"href": "#AQM-2026-L5-handout-7", "text": "7"}, "based-on-tengblad-7": {"href": "#AQM-2026-L5-handout-7", "text": "7"}, "(based on tengblad 9)": {"href": "#AQM-2026-L5-handout-9", "text": "8"}, "based-on-tengblad-9": {"href": "#AQM-2026-L5-handout-9", "text": "8"}, "(based on tengblad 15)": {"href": "#AQM-2026-L5-handout-15", "text": "9"}, "based-on-tengblad-15": {"href": "#AQM-2026-L5-handout-15", "text": "9"}, "l5 handout": {"href": "#AQM-2026-L5-handout", "text": "L5 handout"}, "l5-handout": {"href": "#AQM-2026-L5-handout", "text": "L5 handout"}, "warm-up: partial waves": {"href": "#AQM-2026-L5-handout-quiz", "text": "Warm-up: partial waves"}, "warm-up-partial-waves": {"href": "#AQM-2026-L5-handout-quiz", "text": "Warm-up: partial waves"}, "problems": {"href": "#AQM-2026-L5-handout-problems", "text": "Problems"}};
+// [[target]] / [[target|text]] -> an in-document <a href="#id"> to the
+// numbered question / labelled section (see webexport._number_refs).
+function wiki(h){return h.replace(/(<(?:code|pre)\b[\s\S]*?<\/(?:code|pre)>)|(\[\[(?:[^\]\n]|\](?!\]))*?\]\])/g,function(m,c,wl){
+  if(c)return c;
+  return wl.replace(/\[\[\s*([^\]|]+?)\s*(?:\|\s*((?:[^\]\n]|\](?!\]))*?)\s*)?\]\]/g,function(mm,tg,al){
+    tg=tg.trim();var r=REFS[tg]||REFS[tg.toLowerCase()];var txt=esc((al&&al.trim())?al.trim():(r?r.text:tg));
+    return r?('<a class="qref" href="'+esc(r.href)+'">'+txt+'</a>')
+            :('<span class="qref qref-broken" title="unresolved: '+esc(tg)+'">'+txt+'</span>');
+  });
+});}
+// wiki() runs while math is still shielded, so `[[x,y]]` commutators and
+// `\mathbb{R}[[x]]` inside `$…$` are never rewritten as links.
+function rmd(t,inl){var s=[],w=[];var h=wshield(shield(t,s),w);h=inl?md.renderInline(h):md.render(h);return restore(wiki(qbInter(imgAttrs(wrestore(h,w)))),s);}
+
+// An interactive, ![caption](page.html) (docs/format.md): the page, embedded as a data: URI by
+// webexport.mdimg, runs in a sandboxed frame, in an origin of its own. The twin of
+// static/js/render.js applyInteractives.
+function qbInter(h){return h.replace(/<img\b([^>]*)>/g,function(m,a){
+  var s=/\ssrc="([^"]*)"/.exec(a);if(!s||!(/^data:text\/html/i.test(s[1])||/^[^?#]+\.html?([?#].*)?$/i.test(s[1])))return m;
+  var al=(/\salt="([^"]*)"/.exec(a)||[])[1]||'',st=(/\sstyle="([^"]*)"/.exec(a)||[])[1]||'';
+  var cap=al?'<span class="qb-int-cap">'+al+'</span>':'';
+  if(!/^data:/i.test(s[1]))return '<span class="qb-interactive qb-int-missing">Interactive figure: '+(al||s[1])+' (not found when this page was made)</span>';
+  return '<span class="qb-interactive"><iframe sandbox="allow-scripts allow-popups" loading="lazy" src="'+s[1]+'" title="'+(al||'interactive figure')+'"'+(st?' style="'+st+'"':'')+'></iframe>'+cap+'</span>';});}
+// Every code fence (```mathematica, ```python …) becomes a block that folds like an
+// example: a caption with its language closes it, a "Cd" line opens it. An @code
+// around it gives a name and `collapsed` (webexport._prose_div's .qv-codeblk).
+function qvCodes(root){
+  var LANG={mathematica:'Mathematica',python:'Python',javascript:'JavaScript',js:'JavaScript',
+    latex:'LaTeX',tex:'TeX',bash:'Bash',sh:'Shell',matlab:'MATLAB',julia:'Julia',cpp:'C++',c:'C'};
+  root.querySelectorAll('pre>code[class*="language-"]').forEach(function(code){
+    var pre=code.parentNode;
+    if(pre.closest('.qv-env-code')) return;
+    var lang=(code.className.match(/language-(\S+)/)||[])[1]||'';
+    if(lang==='yaml') return;
+    var word=LANG[lang.toLowerCase()]||(lang.charAt(0).toUpperCase()+lang.slice(1));
+    var host=pre.closest('.qv-codeblk'), name=host?host.getAttribute('data-name')||'':'';
+    var title=word+(name?' ('+name+')':'');
+    var env=document.createElement('div');
+    env.className='qv-env qv-env-code qv-fold-ok'+(host&&host.hasAttribute('data-collapsed')?' qv-closed':'');
+    var body=document.createElement('div'); body.className='qv-env-body';
+    var cap=document.createElement('div'); cap.className='qv-code-cap';
+    cap.innerHTML='<span class="qv-lead" role="button" tabindex="0" title="Close">'+rmd(title,true)+'</span>';
+    var shut=document.createElement('div'); shut.className='qv-env-shut';
+    shut.setAttribute('role','button'); shut.tabIndex=0; shut.title='Open'; shut.setAttribute('data-mark','Cd');
+    shut.innerHTML=rmd(word+' code'+(name?' ('+name+')':'')+'…',true);
+    pre.parentNode.insertBefore(env,pre);
+    body.appendChild(cap); body.appendChild(pre); env.appendChild(body); env.appendChild(shut);
+  });
+}
+function qvEnvs(root){
+  qvCodes(root);
+  root.querySelectorAll('[data-lead]').forEach(function(el){
+    var fold=el.parentNode.classList.contains('qv-fold-ok');
+    var lead='<span class="qv-lead"'+(fold?' role="button" tabindex="0" title="Close"':'')+'>'
+      +rmd(el.getAttribute('data-lead'),true)+'</span>';
+    el.innerHTML=el.innerHTML.replace('zzqvleadzz',function(){return lead;});
+    el.removeAttribute('data-lead');
+  });
+}
+function qvEnvToggle(e){
+  if(!e.target.closest || e.target.closest('a')) return;
+  var t=e.target.closest('.qv-fold-ok>.qv-env-body .qv-lead, .qv-env-shut');
+  if(!t) return;
+  if(e.type==='keydown'){ if(e.key!=='Enter' && e.key!==' ') return; e.preventDefault(); }
+  t.closest('.qv-env').classList.toggle('qv-closed');
+}
+document.addEventListener('click',qvEnvToggle);
+document.addEventListener('keydown',qvEnvToggle);
+// A field the author marked `collapsed: true` (an answer not to be seen by accident) asks first.
+document.addEventListener('click',function(e){
+  var s=e.target.closest&&e.target.closest('details[data-confirm]>summary');
+  if(!s||s.parentNode.open) return;
+  if(!window.confirm('This will reveal the '+s.parentNode.getAttribute('data-confirm')+'. Open?')) e.preventDefault();
+},true);
+
+document.querySelectorAll('[data-md]').forEach(function(el){
+  el.innerHTML=rmd(el.getAttribute('data-md'), el.hasAttribute('data-inline'));
+  el.removeAttribute('data-md');
+});
+qvEnvs(document);
+// a [[ref]] into a collapsed <details> or block won't scroll to — open its ancestors
+document.querySelectorAll('a.qref[href^="#"]').forEach(function(a){
+  a.addEventListener('click',function(){
+    var t=document.getElementById(a.getAttribute('href').slice(1));
+    while(t){ if(t.tagName==='DETAILS') t.open=true; if(t.classList) t.classList.remove('qv-closed'); t=t.parentElement; }
+  });
+});
+</script>
+</body></html>
